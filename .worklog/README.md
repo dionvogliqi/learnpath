@@ -139,6 +139,30 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D9. Load step content lazily with htmx
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** writing a step's content takes the LLM several seconds, and the daily card has to feel instant.
+- **Options considered:** generate content before rendering the page; generate every step's content up front when the path is built; render the card at once and load the content into it.
+- **Choice:** the card (progress, title, time) renders immediately. Its body loads with `hx-get` on page load. Content written by the LLM is cached per step; fallback content is not cached, so the next visit tries again.
+- **Why:** a slow or failed call only affects one area of the page, never the whole page. Generating the full path up front would cost dozens of calls for steps the user may skip. Trade-off: the first open of each step shows a short loading line.
+- **Agent's role:** I asked for the card to never wait on the LLM; the agent proposed the lazy fragment and decided not to cache fallback content.
+- **Commits:**
+- **Looking back:**
+
+### D10. Demo clock instead of real waiting
+
+- **When:** day 1
+- **Area:** testing
+- **Context:** "coming back after a few days" is the core experience, but a 3-minute video can't wait three days.
+- **Options considered:** fake timestamps in the database by hand; an injectable clock plus a demo-only control that moves it.
+- **Choice:** the service clock is real time plus a day offset stored in settings. `POST /demo/advance` exists only when `DEMO=1`.
+- **Why:** the recap logic runs exactly as it would in real life, and the same injectable clock makes it testable. The route can't be reached in normal runs. Trade-off: one extra setting and route.
+- **Agent's role:** the agent proposed it while planning the demo script; I agreed.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Design and plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.

@@ -1,0 +1,72 @@
+{{define "content"}}
+{{if .Offline}}<p class="offline" role="status">Offline mode: using simpler content until the AI coach is reachable.</p>{{end}}
+<div class="lesson">
+  {{range splitParagraphs .Content.Body}}<p>{{.}}</p>{{end}}
+</div>
+{{if .Content.Task}}<div class="task"><strong>Try this</strong>{{.Content.Task}}</div>{{end}}
+{{if .Content.DocsURL}}<p><a href="{{.Content.DocsURL}}" target="_blank" rel="noopener">Read the official docs</a></p>{{end}}
+{{if .Step.LikelyKnown}}<p class="known">You probably know this already from your other skills. Skip it if it's easy.</p>{{end}}
+<div id="actions" class="actions">
+  <button class="primary" hx-post="/steps/{{.Step.ID}}/done" hx-target="#actions" hx-swap="outerHTML">Done</button>
+  <button class="secondary" hx-post="/steps/{{.Step.ID}}/skip" hx-target="#actions" hx-swap="outerHTML">Too easy, skip</button>
+  <a href="/later">Not today</a>
+</div>
+{{end}}
+
+{{define "check"}}
+<form id="actions" class="check" hx-post="/steps/{{.Step.ID}}/check" hx-target="#actions" hx-swap="outerHTML" hx-disabled-elt="find button">
+  <label for="answer">Quick check: {{.Question}}</label>
+  <textarea id="answer" name="answer" rows="3" maxlength="2000" autofocus>{{.Answer}}</textarea>
+  {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{end}}
+  <div class="actions">
+    <button type="submit" class="primary">Check</button>
+    <button type="button" class="quiet" hx-post="/steps/{{.Step.ID}}/accept" hx-target="#actions" hx-swap="outerHTML">Skip check</button>
+  </div>
+</form>
+{{end}}
+
+{{define "result"}}
+<div id="actions">
+  {{if .Diff.Removed}}{{template "banner" .Diff}}{{else if .Review}}{{template "banner" .Diff}}{{end}}
+  {{if eq .Verdict "right"}}
+  <div class="result right" role="status"><strong>Nice.</strong> {{.Feedback}}</div>
+  {{else if eq .Verdict "close"}}
+  <form class="result close check" hx-post="/steps/{{.Step.ID}}/check" hx-target="#actions" hx-swap="outerHTML" hx-disabled-elt="find button">
+    <p role="status"><strong>Almost.</strong> {{.Feedback}}</p>
+    <label for="answer">Try again</label>
+    <textarea id="answer" name="answer" rows="3" maxlength="2000"></textarea>
+    <div class="actions">
+      <button type="submit" class="primary">Check again</button>
+      <button type="button" class="quiet" hx-post="/steps/{{.Step.ID}}/accept" hx-target="#actions" hx-swap="outerHTML">Mark done anyway</button>
+    </div>
+  </form>
+  {{else if eq .Verdict "off"}}
+  <div class="result off" role="status">
+    <p><strong>Worth 5 more minutes?</strong> {{.Feedback}}</p>
+    {{if .Review}}<p>A short review step was added right after this one.</p>{{end}}
+    <div class="actions">
+      <a href="#step">Read the step again</a>
+      <button type="button" class="quiet" hx-post="/steps/{{.Step.ID}}/accept" hx-target="#actions" hx-swap="outerHTML">Mark done anyway</button>
+    </div>
+  </div>
+  {{else if eq .Verdict "unchecked"}}
+  <div class="result unchecked" role="status">Couldn't check your answer right now, so it's marked as done. You can come back to it later.</div>
+  {{else if .Accepted}}
+  <div class="result unchecked" role="status">Marked as done.</div>
+  {{end}}
+
+  {{if .OfferID}}
+  <div class="actions">
+    <button class="secondary" hx-post="/skills/{{.OfferID}}/skip-rest" hx-target="#actions" hx-swap="outerHTML">Skip the rest of {{.OfferName}}</button>
+  </div>
+  {{end}}
+
+  {{if or .Accepted (eq .Verdict "right") .Diff.Removed .Diff.Added}}{{if not .Review}}
+  {{with .Next}}
+  <p class="next">Next up: <strong>{{.Title}}</strong> ({{.SkillName}}). <a href="/">Start it now</a> or <a href="/later">come back tomorrow</a>.</p>
+  {{else}}
+  <p class="next">That was the last step. <a href="/">See where you are</a>.</p>
+  {{end}}
+  {{end}}{{end}}
+</div>
+{{end}}

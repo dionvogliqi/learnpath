@@ -220,3 +220,160 @@ func TestGapRejectsBadSkillID(t *testing.T) {
 		t.Errorf("add unknown = %d", rec.Code)
 	}
 }
+
+// liveFake answers content and grading jobs; everything else falls back.
+func liveFake(verdict string) func(llm.Request) ([]byte, error) {
+	return func(r llm.Request) ([]byte, error) {
+		switch {
+		case strings.Contains(r.System, "[job:content]"):
+			return []byte(`{"body":"You know try/catch. In Go, errors are values.","task":"Return an error.","docs_url":"https://go.dev/doc/","question":"What do you check first?"}`), nil
+		case strings.Contains(r.System, "[job:grade]"):
+			return []byte(`{"verdict":"` + verdict + `","feedback":"Nice."}`), nil
+		}
+		return nil, llm.ErrUnavailable
+	}
+}
+
+func (e *env) today(uid int64) app.Today {
+	e.t.Helper()
+	t, err := e.svc.Today(context.Background(), uid)
+	if err != nil || t.Step == nil {
+		e.t.Fatalf("Today = %+v, %v", t, err)
+	}
+	return t
+}
+
+func stepURL(id int64, action string) string { return "/steps/" + itoa(id) + "/" + action }
+
+func TestTodayCardLoadsContentLazily(t *testing.T) {
+	e := newEnv(t, llm.Off{}, false)
+	uid := e.onboard("Ana")
+	id := e.today(uid).Step.ID
+	body := e.do("GET", "/", uid, nil, false).Body.String()
+	if !strings.Contains(body, `hx-get="`+stepURL(id, "content")+`"`) {
+		t.Errorf("today page: %s", body)
+	}
+	content := e.do("GET", stepURL(id, "content"), uid, nil, true).Body.String()
+	if !strings.Contains(content, "Done") || !strings.Contains(content, "Too easy, skip") || !strings.Contains(content, "Offline mode") {
+		t.Errorf("content fragment: %s", content)
+	}
+}
+
+func TestCheckFlowRight(t *testing.T) {
+	fake := &llm.Fake{}
+	e := newEnv(t, fake, false)
+	uid := e.onboard("Ana")
+	fake.Respond = liveFake("right")
+	id := e.today(uid).Step.ID
+
+	check := e.do("POST", stepURL(id, "done"), uid, url.Values{}, true).Body.String()
+	if !strings.Contains(check, "What do you check first?") || !strings.Contains(check, "Skip check") {
+		t.Fatalf("check form: %s", check)
+	}
+	res := e.do("POST", stepURL(id, "check"), uid, url.Values{"answer": {"the error"}}, true).Body.String()
+	if !strings.Contains(res, "Next up") || !strings.Contains(res, "Nice.") {
+		t.Errorf("result: %s", res)
+	}
+}
+
+func TestCheckFlowCloseOffersMarkDone(t *testing.T) {
+	fake := &llm.Fake{}
+	e := newEnv(t, fake, false)
+	uid := e.onboard("Ana")
+	fake.Respond = liveFake("close")
+	id := e.today(uid).Step.ID
+	res := e.do("POST", stepURL(id, "check"), uid, url.Values{"answer": {"hmm"}}, true).Body.String()
+	if !strings.Contains(res, "Mark done anyway") || !strings.Contains(res, "Try again") {
+		t.Errorf("close result: %s", res)
+	}
+	acc := e.do("POST", stepURL(id, "accept"), uid, url.Values{}, true).Body.String()
+	if !strings.Contains(acc, "Marked as done") {
+		t.Errorf("accept: %s", acc)
+	}
+}
+
+func TestCheckFlowLLMDown(t *testing.T) {
+	e := newEnv(t, llm.Off{}, false)
+	uid := e.onboard("Ana")
+	id := e.today(uid).Step.ID
+	res := e.do("POST", stepURL(id, "done"), uid, url.Values{}, true).Body.String()
+	if strings.Contains(res, "<textarea") || !strings.Contains(res, "Marked as done") || !strings.Contains(res, "Next up") {
+		t.Errorf("offline done: %s", res)
+	}
+}
+
+func TestEmptyAnswerShowsInlineError(t *testing.T) {
+	fake := &llm.Fake{}
+	e := newEnv(t, fake, false)
+	uid := e.onboard("Ana")
+	fake.Respond = liveFake("right")
+	id := e.today(uid).Step.ID
+	rec := e.do("POST", stepURL(id, "check"), uid, url.Values{"answer": {"  "}}, true)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "Write a short answer") || !strings.Contains(rec.Body.String(), "<textarea") {
+		t.Errorf("got %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestSkipShowsOffer(t *testing.T) {
+	e := newEnv(t, llm.Off{}, false)
+	uid := e.onboard("Ana")
+	st := e.today(uid).Step
+	body := e.do("POST", stepURL(st.ID, "skip"), uid, url.Values{}, true).Body.String()
+	if !strings.Contains(body, "Skip the rest of") || !strings.Contains(body, "/skills/"+strconv.Itoa(st.SkillID)+"/skip-rest") {
+		t.Errorf("skip: %s", body)
+	}
+	rest := e.do("POST", "/skills/"+strconv.Itoa(st.SkillID)+"/skip-rest", uid, url.Values{}, true).Body.String()
+	if !strings.Contains(rest, "Your path changed") {
+		t.Errorf("skip-rest: %s", rest)
+	}
+}
+
+func TestForeignStepIs404(t *testing.T) {
+	e := newEnv(t, llm.Off{}, false)
+	a := e.onboard("A")
+	b := e.onboard("B")
+	id := e.today(a).Step.ID
+	for _, action := range []string{"done", "check", "accept", "skip"} {
+		if rec := e.do("POST", stepURL(id, action), b, url.Values{"answer": {"x"}}, true); rec.Code != http.StatusNotFound {
+			t.Errorf("%s = %d", action, rec.Code)
+		}
+	}
+	if rec := e.do("GET", stepURL(id, "content"), b, nil, true); rec.Code != http.StatusNotFound {
+		t.Errorf("content = %d", rec.Code)
+	}
+	if rec := e.do("POST", "/steps/abc/done", b, url.Values{}, true); rec.Code != http.StatusBadRequest {
+		t.Errorf("bad id = %d", rec.Code)
+	}
+}
+
+func TestGoalReachedPage(t *testing.T) {
+	e := newEnv(t, llm.Off{}, false)
+	uid := e.onboard("Ana")
+	gap, _ := e.svc.GapView(context.Background(), uid)
+	for _, g := range gap {
+		e.svc.RemoveGapSkill(context.Background(), uid, g.SkillID)
+	}
+	if body := e.do("GET", "/", uid, nil, false).Body.String(); !strings.Contains(body, "reached your goal") {
+		t.Errorf("goal page: %s", body)
+	}
+}
+
+func TestDemoRouteOnlyWithDemoFlag(t *testing.T) {
+	off := newEnv(t, llm.Off{}, false)
+	uid := off.onboard("Ana")
+	if rec := off.do("POST", "/demo/advance", uid, url.Values{}, false); rec.Code == http.StatusSeeOther {
+		t.Error("demo route should not exist without DEMO=1")
+	}
+
+	e := newEnv(t, llm.Off{}, true)
+	uid = e.onboard("Ana")
+	e.svc.AcceptDone(context.Background(), uid, e.today(uid).Step.ID)
+	for range 3 {
+		if rec := e.do("POST", "/demo/advance", uid, url.Values{}, false); rec.Code != http.StatusSeeOther {
+			t.Fatalf("advance = %d", rec.Code)
+		}
+	}
+	if body := e.do("GET", "/", uid, nil, false).Body.String(); !strings.Contains(body, "Welcome back") {
+		t.Errorf("no recap after 3 days: %s", body)
+	}
+}

@@ -61,12 +61,13 @@ func New(svc *app.Service, g *graph.Graph, demo bool, log *slog.Logger) (http.Ha
 
 func (s *Server) parseTemplates() error {
 	funcs := template.FuncMap{
-		"levelName": levelName,
-		"duration":  duration,
-		"plural":    plural,
-		"stepMark":  stepMark,
-		"seq":       func(n int) []int { return make([]int, n) },
-		"add":       func(a, b int) int { return a + b },
+		"levelName":       levelName,
+		"duration":        duration,
+		"plural":          plural,
+		"stepMark":        stepMark,
+		"seq":             func(n int) []int { return make([]int, n) },
+		"add":             func(a, b int) int { return a + b },
+		"splitParagraphs": splitParagraphs,
 	}
 	base, err := template.New("").Funcs(funcs).ParseFS(assets, "templates/layout.html", "templates/partials/*.html")
 	if err != nil {
@@ -265,4 +266,15 @@ func stepMark(st learn.Step) string {
 		return "skipped"
 	}
 	return ""
+}
+
+// splitParagraphs splits text on blank lines (or single newlines) into paragraphs.
+func splitParagraphs(text string) []string {
+	var out []string
+	for _, p := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }

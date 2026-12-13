@@ -1,0 +1,32 @@
+{{define "body"}}
+{{with .Data}}
+{{if .GoalReached}}
+<section class="card">
+  <h1>You've reached your goal.</h1>
+  <p>Every step on your path is done, skipped or removed. Set a new goal on your profile to build the next path.</p>
+  <div class="actions"><a class="primary" href="/profile">Set a new goal</a> <a href="/path">Look back at your path</a></div>
+</section>
+{{else}}
+<div class="progress">
+  <p>{{.Goal.Text}}: step {{add .Done 1}} of {{.Total}}, about {{plural .Estimate.Weeks "week" "weeks"}} left</p>
+  <div class="segments" aria-hidden="true">{{range .Segments}}<span class="{{.}}"></span>{{end}}</div>
+</div>
+{{if .Recap}}
+<section class="recap" aria-label="Recap">
+  <strong>Welcome back. Last time you covered:</strong>
+  <ul>{{range .Recap}}<li>{{.}}</li>{{end}}</ul>
+</section>
+{{end}}
+{{with .Step}}
+<article class="card">
+  <p class="meta">{{.SkillName}}{{if eq .Kind "review"}}, review{{end}}. About 20 minutes.</p>
+  <h1><span class="mark">{{.Title}}</span></h1>
+  <div id="step" hx-get="/steps/{{.ID}}/content" hx-trigger="load" hx-swap="innerHTML">
+    <p class="loading">Writing today's step for you…</p>
+    <noscript><p>{{.Goal}}</p></noscript>
+  </div>
+</article>
+{{end}}
+{{end}}
+{{end}}
+{{end}}
