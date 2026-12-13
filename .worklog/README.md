@@ -103,6 +103,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D4. SQLite through the pure-Go driver
+
+- **When:** day 1
+- **Area:** data
+- **Context:** the service has to store profiles, paths, generated content and check attempts, and must run locally with one command.
+- **Options considered:** SQLite through `modernc.org/sqlite` (pure Go); SQLite through `mattn/go-sqlite3` (cgo); Postgres in Docker; JSON files.
+- **Choice:** `modernc.org/sqlite` behind `database/sql`, schema embedded and applied at startup, one open connection.
+- **Why:** no cgo and no external database, so `go run .` works on any machine. Real transactions make "replace the whole path" safe. Caching generated content in the DB means a step generated once never needs the LLM again. Trade-off: a bigger binary and slower than cgo SQLite, which doesn't matter at this scale.
+- **Agent's role:** the agent proposed the driver and schema and wrote the store test-first; I checked the ownership checks (a step from another user is "not found").
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Design and plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.
