@@ -1,0 +1,6 @@
+*.db
+*.db-*
+.env*
+/learnpath
+.DS_Store
+.superpowers/

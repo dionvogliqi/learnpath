@@ -1,0 +1,72 @@
+# Work log
+
+Record the decisions that shaped your solution, and why you made them. Pick real choices you had to weigh, not every small step. Judges and reviewers read this alongside your code, demo and agent files.
+
+Keep it short: a few lines per field is enough. Don't put your name or other personal details in this file.
+
+## Linking decisions to your git history
+
+Every decision must be traceable in your commits. Follow these three rules:
+
+1. **Give each decision an ID**: `D1`, `D2`, `D3`, and so on, in the order you make them.
+2. **Log it when you make it.** Add the entry to this file in the same commit as the first code that carries the decision out, or in an earlier commit. Don't write the log at the end.
+3. **Tag every commit that carries the decision out** with a trailer on the last line of the commit message:
+
+   ```
+   Add retry wrapper for outbound HTTP calls
+
+   Decision: D4
+   ```
+
+   A commit that carries out more than one decision gets one trailer line per decision.
+
+Don't squash, rebase or force-push your history, because that removes the link between this log and your code.
+
+Check your links before you submit:
+
+```
+git log --grep="Decision: D4" --oneline
+git log --oneline -- .worklog/README.md
+```
+
+The first command should list the commits for that decision. The second should show this file growing over the five days, not appearing in one commit at the end.
+
+## About your build
+
+| | |
+|---|---|
+| Stack you built in | Go |
+| Interface (API, CLI, UI, other) | Web UI, served by Go (`html/template` + htmx) |
+| Coding agent(s) and model(s) | Claude Code (Claude Opus 5.5) |
+| LLM used in the agent feature | Claude Opus 5.5 (generation), Claude Haiku 5.5 (grading) |
+| Extensions built, if any | |
+
+## Decisions
+
+### D1. Build in Go
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** my home stack's medium tier offered Java, Kotlin and Go. Judges score how idiomatic the code is and how the agent feature behaves when an LLM call fails.
+- **Options considered:** Go; Kotlin (Ktor or Spring Boot); Java (Spring Boot).
+- **Choice:** Go.
+- **Why:** Go has one conventional way to do most things (gofmt, standard library HTTP, errors as values), so "idiomatic" has a clear bar. The standard library covers a web app without a framework. Errors as return values make the LLM failure path explicit in the code. Trade-off: less built-in structure than Spring, so package boundaries are on me.
+- **Agent's role:** I asked the agent to compare the three stacks against the judging criteria; it recommended Go and I agreed.
+- **Commits:**
+- **Looking back:**
+
+### D2. Server-rendered UI with html/template + htmx
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** the product's angle is a daily loop that is simple to come back to: one card, one step, one check.
+- **Options considered:** Go web app with html/template + htmx; terminal UI with Bubble Tea; Go JSON API + React frontend.
+- **Choice:** server-rendered pages from Go, htmx for in-place updates, no JS build.
+- **Why:** keeps almost all code in Go (React would put half the code in my home stack), one binary, and a one-card screen records well for the demo. A terminal UI makes editing a profile and showing the whole path clumsy. Trade-off: less slick than a SPA.
+- **Agent's role:** the agent laid out the three options with trade-offs; I picked its recommendation.
+- **Commits:**
+- **Looking back:**
+
+## Anything else
+
+Design and plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.
