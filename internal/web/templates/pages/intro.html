@@ -1,0 +1,11 @@
+{{define "body"}}
+<section class="narrow">
+  <h1>Where are you now, and where do you want to go?</h1>
+  <form method="post" action="/intro" class="stack">
+    <label for="text">A sentence or two is enough.</label>
+    <textarea id="text" name="text" rows="5" required placeholder="5 years of TypeScript and React, some Postgres. I want to be a backend developer in Go."></textarea>
+    <button type="submit" class="primary">Read my profile</button>
+  </form>
+  <p class="hint">Rather fill it in yourself? <a href="/profile">Pick skills by hand</a>.</p>
+</section>
+{{end}}

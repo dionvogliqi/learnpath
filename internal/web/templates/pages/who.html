@@ -1,0 +1,18 @@
+{{define "body"}}
+<section class="narrow">
+  <h1>Who's learning?</h1>
+  {{with .Data}}
+  <ul class="people">
+    {{range .}}
+    <li><form method="post" action="/who"><input type="hidden" name="name" value="{{.Name}}"><button type="submit" class="link">{{.Name}}</button></form></li>
+    {{end}}
+  </ul>
+  {{end}}
+  <form method="post" action="/who" class="stack">
+    <label for="name">{{if .Data}}Or start a new profile{{else}}Your name{{end}}</label>
+    <input id="name" name="name" autocomplete="nickname" required>
+    <button type="submit" class="primary">Continue</button>
+  </form>
+  <p class="hint">No password. Profiles live on this machine.</p>
+</section>
+{{end}}

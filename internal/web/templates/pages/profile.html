@@ -1,0 +1,36 @@
+{{define "body"}}
+{{with .Data}}
+<section>
+  <h1>Your profile</h1>
+  {{if .Notice}}<p class="notice">{{.Notice}}</p>{{end}}
+  <form method="post" action="/profile" class="profile">
+    <fieldset>
+      <legend>Goal</legend>
+      <div class="row">
+        <select name="goal_kind" aria-label="Kind of goal">
+          {{range .Kinds}}<option value="{{.}}" {{if eq . $.Data.Profile.Goal.Kind}}selected{{end}}>{{if eq . "role"}}A role{{else if eq . "project"}}A project{{else}}A new stack{{end}}</option>{{end}}
+        </select>
+        <input name="goal_text" value="{{.Profile.Goal.Text}}" aria-label="Your goal" placeholder="Backend developer in Go" required>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Skills you have</legend>
+      <datalist id="skills">{{range .Skills}}<option value="{{.Name}}">{{end}}</datalist>
+      {{range $i, $row := .Rows}}
+      <div class="row skill">
+        <input name="skill" list="skills" value="{{$row.Name}}" aria-label="Skill {{add $i 1}}" placeholder="Skill">
+        <select name="level" aria-label="Level for skill {{add $i 1}}">
+          {{range $.Data.Levels}}<option value="{{printf "%d" .}}" {{if eq . $row.Level}}selected{{end}}>{{levelName .}}</option>{{end}}
+        </select>
+      </div>
+      {{end}}
+    </fieldset>
+    <fieldset class="row">
+      <label>Years coding <input name="years" type="number" min="0" max="50" value="{{.Profile.Years}}"></label>
+      <label>Sessions a week <input name="pace" type="number" min="1" max="14" value="{{.Profile.PacePerWeek}}"></label>
+    </fieldset>
+    <button type="submit" class="primary">Save and show my gap</button>
+  </form>
+</section>
+{{end}}
+{{end}}

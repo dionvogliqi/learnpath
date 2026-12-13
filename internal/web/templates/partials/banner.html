@@ -1,0 +1,7 @@
+{{define "banner"}}{{if not .IsZero}}
+<div class="banner" role="status">
+  <strong>Your path changed.</strong>
+  {{if .Added}}+{{plural .Added "step" "steps"}}{{end}}{{if and .Added .Removed}}, {{end}}{{if .Removed}}−{{plural .Removed "step" "steps"}}{{end}}.
+  Finished steps are kept. Now {{duration .MinutesAfter}} to go.
+</div>
+{{end}}{{end}}

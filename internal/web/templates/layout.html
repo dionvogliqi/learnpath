@@ -1,0 +1,35 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} – learnpath</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">learnpath</a>
+  {{if .User}}
+  <nav aria-label="Main">
+    <a href="/" {{if eq .Nav "today"}}aria-current="page"{{end}}>Today</a>
+    <a href="/path" {{if eq .Nav "path"}}aria-current="page"{{end}}>Path</a>
+    <a href="/gap" {{if eq .Nav "gap"}}aria-current="page"{{end}}>Gap</a>
+    <a href="/profile" {{if eq .Nav "profile"}}aria-current="page"{{end}}>Profile</a>
+  </nav>
+  {{end}}
+</header>
+<main>
+  {{if .Offline}}<p class="offline" role="status">Offline mode: using simpler content until the AI coach is reachable.</p>{{end}}
+  {{template "body" .}}
+</main>
+<footer class="foot">
+  {{if .User}}<span>Learning as {{.User}}. <a href="/who">Switch</a></span>{{end}}
+  {{if and .Demo .User}}
+  <form method="post" action="/demo/advance" class="demo">
+    <button type="submit" class="quiet">Demo: advance one day</button>
+  </form>
+  {{end}}
+</footer>
+</body>
+</html>{{end}}
