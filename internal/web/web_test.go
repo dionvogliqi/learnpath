@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/dion-flovi/learnpath/internal/app"
 	"github.com/dion-flovi/learnpath/internal/coach"
 	"github.com/dion-flovi/learnpath/internal/graph"
+	"github.com/dion-flovi/learnpath/internal/learn"
 	"github.com/dion-flovi/learnpath/internal/llm"
 	"github.com/dion-flovi/learnpath/internal/store"
 )
@@ -148,5 +150,73 @@ func TestSaveProfileRedirectsToGap(t *testing.T) {
 	}
 	if rec := e.do("GET", "/profile", uid, nil, false); !strings.Contains(rec.Body.String(), "TypeScript") {
 		t.Error("profile page doesn't show saved skills")
+	}
+}
+
+// onboard creates a user whose goal matches the Go backend preset, so the path exists even offline.
+func (e *env) onboard(name string) int64 {
+	e.t.Helper()
+	uid := e.login(name)
+	p := learn.Profile{UserID: uid, Goal: learn.Goal{Kind: learn.GoalRole, Text: "Go backend developer"},
+		Skills: []learn.UserSkill{{SkillID: 26, Name: "TypeScript", Level: 3}}}
+	if _, err := e.svc.SaveProfile(context.Background(), p); err != nil {
+		e.t.Fatal(err)
+	}
+	return uid
+}
+
+func TestRemoveGapSkillShowsBanner(t *testing.T) {
+	e := newEnv(t, llm.Off{}, false)
+	uid := e.onboard("Ana")
+	gap, _ := e.svc.GapView(context.Background(), uid)
+	rec := e.do("POST", "/gap/remove/"+strconv.Itoa(gap[0].SkillID), uid, url.Values{}, true)
+	body := rec.Body.String()
+	if rec.Code != 200 || !strings.Contains(body, "Your path changed") || !strings.Contains(body, "−") {
+		t.Errorf("got %d: %s", rec.Code, body)
+	}
+	if strings.Contains(body, "<html") {
+		t.Error("htmx request should get a fragment, not a page")
+	}
+	rec = e.do("POST", "/gap/remove/"+strconv.Itoa(gap[1].SkillID), uid, url.Values{}, false)
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/gap" {
+		t.Errorf("non-htmx = %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	rec = e.do("POST", "/gap/add", uid, url.Values{"skill": {"Kubernetes"}}, true)
+	if !strings.Contains(rec.Body.String(), "+") || !strings.Contains(rec.Body.String(), "Kubernetes") {
+		t.Errorf("add: %s", rec.Body.String())
+	}
+}
+
+func TestGapPageShowsSkills(t *testing.T) {
+	e := newEnv(t, llm.Off{}, false)
+	uid := e.onboard("Ana")
+	body := e.do("GET", "/gap", uid, nil, false).Body.String()
+	if !strings.Contains(body, "Golang") || !strings.Contains(body, "/gap/remove/") {
+		t.Errorf("gap page: %s", body)
+	}
+}
+
+func TestPathPageShowsEstimateAndStates(t *testing.T) {
+	e := newEnv(t, llm.Off{}, false)
+	uid := e.onboard("Ana")
+	today, _ := e.svc.Today(context.Background(), uid)
+	e.svc.AcceptDone(context.Background(), uid, today.Step.ID)
+	rec := e.do("GET", "/path", uid, nil, false)
+	body := rec.Body.String()
+	for _, want := range []string{"sessions a week", "done", "profile updated", today.Step.Title} {
+		if !strings.Contains(body, want) {
+			t.Errorf("path page missing %q", want)
+		}
+	}
+}
+
+func TestGapRejectsBadSkillID(t *testing.T) {
+	e := newEnv(t, llm.Off{}, false)
+	uid := e.onboard("Ana")
+	if rec := e.do("POST", "/gap/remove/abc", uid, url.Values{}, true); rec.Code != http.StatusBadRequest {
+		t.Errorf("remove abc = %d", rec.Code)
+	}
+	if rec := e.do("POST", "/gap/add", uid, url.Values{"skill": {"Not a skill"}}, true); rec.Code != http.StatusBadRequest {
+		t.Errorf("add unknown = %d", rec.Code)
 	}
 }

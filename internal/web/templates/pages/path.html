@@ -1,0 +1,32 @@
+{{define "body"}}
+{{with .Data}}
+<section>
+  <h1>Your path</h1>
+  <p class="meta">{{.Goal.Text}}</p>
+  {{if .Estimate.Steps}}
+  <p>{{plural .Estimate.Steps "step" "steps"}} left, about {{duration .Estimate.Minutes}}. That's roughly {{plural .Estimate.Weeks "week" "weeks"}} at {{.Pace}} sessions a week.</p>
+  {{else}}
+  <p>No steps left. You've reached this goal.</p>
+  {{end}}
+  <ol class="list">
+    {{range .Steps}}
+    <li class="{{if ne .State "upcoming"}}finished{{else if eq .ID $.Data.NextID}}next{{end}}">
+      <span class="grow">
+        <span class="title">{{.Title}}</span>
+        <span class="sub">{{.SkillName}}{{if eq .Kind "review"}}, review{{end}}{{if and .LikelyKnown (eq .State "upcoming")}}, you probably know this{{end}}</span>
+      </span>
+      <span class="tag">{{if eq .ID $.Data.NextID}}next{{else}}{{stepMark .}}{{end}}</span>
+    </li>
+    {{end}}
+  </ol>
+  {{if .Events}}
+  <h2>How your path changed</h2>
+  <ul class="history">
+    {{range .Events}}
+    <li>{{.At.Format "Mon 2 Jan"}}: {{.Reason}}{{if .Diff.Added}}, +{{plural .Diff.Added "step" "steps"}}{{end}}{{if .Diff.Removed}}, −{{plural .Diff.Removed "step" "steps"}}{{end}}</li>
+    {{end}}
+  </ul>
+  {{end}}
+</section>
+{{end}}
+{{end}}

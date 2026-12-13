@@ -1,0 +1,27 @@
+{{define "gaplist"}}
+<div id="gap">
+  {{template "banner" .Diff}}
+  {{if .Gap}}
+  <ul class="list">
+    {{range .Gap}}
+    <li>
+      <span class="grow">
+        <strong>{{.Name}}</strong>
+        <span class="sub">{{levelName .Have}} → {{levelName .Need}}{{if .Note}}. {{.Note}}{{end}}</span>
+      </span>
+      <form method="post" action="/gap/remove/{{.SkillID}}" hx-post="/gap/remove/{{.SkillID}}" hx-target="#gap" hx-swap="outerHTML">
+        <button type="submit" class="quiet" aria-label="Remove {{.Name}} from my path">Remove</button>
+      </form>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="notice">Nothing missing. You already have what this goal needs, or you removed every skill. Add one below, or change your goal on your profile.</p>
+  {{end}}
+  <form method="post" action="/gap/add" hx-post="/gap/add" hx-target="#gap" hx-swap="outerHTML" class="add">
+    <input name="skill" list="gap-skills" aria-label="Skill to add" placeholder="Add a skill, e.g. Kubernetes" required>
+    <datalist id="gap-skills">{{range .Skills}}<option value="{{.Name}}">{{end}}</datalist>
+    <button type="submit" class="secondary">Add</button>
+  </form>
+</div>
+{{end}}

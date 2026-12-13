@@ -1,0 +1,11 @@
+{{define "body"}}
+<section>
+  <h1>What you're missing</h1>
+  <p class="meta">For your goal: {{.Data.Goal.Text}}</p>
+  {{template "gaplist" .Data}}
+  <div class="actions">
+    <a class="primary" href="/">Start today's step</a>
+    <a href="/path">See the whole path</a>
+  </div>
+</section>
+{{end}}

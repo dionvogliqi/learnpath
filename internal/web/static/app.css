@@ -59,6 +59,7 @@ fieldset.row label { flex: 1; display: grid; gap: .25rem; font-size: .9rem; colo
 button { font: inherit; cursor: pointer; border-radius: var(--radius); }
 .primary { background: var(--ink); color: #fff; border: 1px solid var(--ink); padding: .55rem 1.1rem; font-weight: 600; }
 .primary:hover { background: #2B3650; }
+a.primary { display: inline-block; text-decoration: none; }
 .secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); padding: .55rem 1rem; }
 .quiet, .link { background: none; border: 0; padding: .3rem 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .link { color: var(--ink); font-size: 1.05rem; padding: .4rem .8rem; border: 1px solid var(--line); background: var(--card); text-decoration: none; }

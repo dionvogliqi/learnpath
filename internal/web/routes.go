@@ -9,6 +9,10 @@ import (
 // routes registers the path and daily-loop pages.
 func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /{$}", s.withUser(s.home))
+	mux.HandleFunc("GET /gap", s.withUser(s.gapPage))
+	mux.HandleFunc("POST /gap/remove/{skill}", s.withUser(s.removeGap))
+	mux.HandleFunc("POST /gap/add", s.withUser(s.addGap))
+	mux.HandleFunc("GET /path", s.withUser(s.pathPage))
 }
 
 // home sends people without a goal to the intro; everyone else gets today's card.
