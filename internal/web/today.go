@@ -36,7 +36,7 @@ func (s *Server) todayPage(w http.ResponseWriter, r *http.Request, uid int64, p 
 	if t.GoalReached {
 		title = "Goal reached"
 	}
-	s.render(w, http.StatusOK, "today", view{Title: title, Nav: "today", User: p.Name, Offline: t.Recap != nil && offline(t.RecapSource), Data: d})
+	s.render(w, http.StatusOK, "today", view{Title: title, Nav: "today", User: p.Name, Data: d}) // the card shows its own offline note
 }
 
 type contentData struct {
