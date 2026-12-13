@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Go backend developer",
+    "keywords": ["go backend", "backend developer in go", "golang", "go developer", "backend in go", "go dev"],
+    "targets": ["Golang", "REST API", "PostgreSQL", "Docker", "Git"],
+    "level": 2
+  },
+  {
+    "name": "Kotlin Android developer",
+    "keywords": ["android", "kotlin"],
+    "targets": ["Kotlin", "Android", "Git"],
+    "level": 2
+  },
+  {
+    "name": "Data engineer",
+    "keywords": ["data engineer", "data pipeline", "etl"],
+    "targets": ["Python", "SQL", "Pandas", "Data Engineering", "Docker"],
+    "level": 2
+  }
+]

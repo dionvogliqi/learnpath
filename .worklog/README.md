@@ -127,6 +127,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D6. Every LLM job has a validated fallback, and the check never blocks
+
+- **When:** day 1
+- **Area:** agent setup
+- **Context:** judges score how the agent feature behaves when an LLM call fails, and the product promise is a daily loop that is never in your way.
+- **Options considered:** show an error and a retry button; retry until it works; validate every answer and fall back to seed data or simpler content.
+- **Choice:** the `coach` package runs seven LLM jobs (profile, targets, outline, step content, grading, review step, recap). Each one validates the model's output against hard rules (known skill names, 3–6 steps, a real verdict, an https docs link) and falls back to seed data: goal presets, per-skill outlines, docs links, step titles. A grading failure turns "Done" into a self-reported step flagged for a later check. The check can always be skipped.
+- **Why:** the user never sees an LLM error, only simpler content with a small "offline" marker. Validation also protects against well-formed but wrong answers (a made-up skill name, a `javascript:` link). Trade-off: the seed data is small and hand-written.
+- **Agent's role:** I set the rule "the check never blocks". The agent wrote the validation table and a test for each fallback, including a hung LLM call that must return the fallback when its deadline passes.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Design and plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.

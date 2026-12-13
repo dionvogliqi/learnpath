@@ -1,0 +1,30 @@
+{
+  "generic": [
+    {"title": "%s: core concepts", "goal": "Learn the handful of ideas everything else in %s builds on."},
+    {"title": "%s: hands-on basics", "goal": "Set up %s and work through the official getting-started guide."},
+    {"title": "%s: build something small", "goal": "Use %s to build a tiny working example of your own."},
+    {"title": "%s: idioms and pitfalls", "goal": "Learn how experienced people write %s, and the mistakes newcomers make."}
+  ],
+  "skills": {
+    "Golang": [
+      {"title": "Tour of Go: basics and types", "goal": "Write and run small Go programs with variables, functions and structs."},
+      {"title": "Errors as values", "goal": "Return, wrap and check errors the Go way instead of throwing."},
+      {"title": "Interfaces and composition", "goal": "Use small interfaces and embedding instead of class hierarchies."},
+      {"title": "Goroutines and channels", "goal": "Run work concurrently and coordinate it with channels and context."},
+      {"title": "An HTTP server with net/http", "goal": "Serve JSON from a handler using only the standard library."},
+      {"title": "Table-driven tests", "goal": "Test a function with go test and a table of cases."}
+    ],
+    "Docker": [
+      {"title": "Images and containers", "goal": "Run, stop and inspect containers from public images."},
+      {"title": "Write a Dockerfile", "goal": "Package a small app into an image with a multi-stage build."},
+      {"title": "Volumes and networking", "goal": "Persist data and let containers talk to each other."},
+      {"title": "Docker Compose", "goal": "Start an app and its database together with one command."}
+    ],
+    "PostgreSQL": [
+      {"title": "Tables, types and constraints", "goal": "Create tables with the right types, keys and constraints."},
+      {"title": "Joins and aggregates", "goal": "Answer questions across tables with joins and GROUP BY."},
+      {"title": "Indexes and EXPLAIN", "goal": "See why a query is slow and fix it with an index."},
+      {"title": "Transactions", "goal": "Keep related writes consistent with transactions."}
+    ]
+  }
+}
