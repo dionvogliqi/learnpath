@@ -407,7 +407,7 @@ func TestDoneDoesNotRegenerateContent(t *testing.T) {
 	uid := e.onboard("Ana")
 	id := e.today(uid).Step.ID
 	e.do("GET", stepURL(id, "content"), uid, nil, true) // LLM down: fallback content, not cached
-	fake.Respond = liveFake("right")                      // LLM comes back before the click
+	fake.Respond = liveFake("right")                    // LLM comes back before the click
 	before := len(fake.Calls)
 	res := e.do("POST", stepURL(id, "done"), uid, url.Values{}, true).Body.String()
 	if n := len(fake.Calls) - before; n != 0 || !strings.Contains(res, "Marked as done") {
