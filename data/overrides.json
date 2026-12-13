@@ -1,0 +1,15 @@
+{
+  "grouping": ["DevOps", "Project Management", "QA", "Mobile", "Design", "API", "MS 365", "Data Analytics", "AI"],
+  "inverted": ["Kotlin"],
+  "aliases": {
+    "Go": "Golang",
+    "React": "React.js",
+    "Node": "Node.js",
+    "Postgres": "PostgreSQL",
+    "K8s": "Kubernetes",
+    "TS": "TypeScript",
+    "JS": "JavaScript",
+    "Vue": "Vue.js",
+    "Express": "Express.js"
+  }
+}

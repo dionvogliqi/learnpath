@@ -67,6 +67,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D7. Classify parent links as prerequisite, grouping-only or inverted
+
+- **When:** day 1
+- **Area:** data
+- **Context:** `skills.json` gives every skill at most one parent. Some parents are real prerequisites (PHP before Laravel), some are only categories (DevOps above Kubernetes, API above REST API), and one link is backwards (Android is listed as Kotlin's parent).
+- **Options considered:** treat every parent as a prerequisite; ignore parents entirely; a small overrides file that classifies the exceptions.
+- **Choice:** an embedded `data/overrides.json` naming grouping-only parents, inverted links and name aliases ("Go" → Golang). Every other parent link is a prerequisite.
+- **Why:** taking the graph literally would teach "DevOps (4 steps)" before Kubernetes and Android before Kotlin, which looks wrong on screen. Ignoring parents loses real ordering. Trade-off: the overrides list is hand-maintained and has to grow with the graph.
+- **Agent's role:** a reviewer agent reading the design flagged the category parents and the Kotlin/Android inversion; I chose the overrides file, and the agent wrote it with tests for each kind of link.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Design and plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.
