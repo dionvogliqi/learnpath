@@ -8,6 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -200,5 +201,35 @@ func TestStepContentTimesOutToFallback(t *testing.T) {
 	ct, src := c.StepContent(cctx, learn.Profile{}, learn.Step{SkillName: "Golang", Goal: "g"})
 	if src != SourceFallback || ct.Body != "g" || time.Since(start) > time.Second {
 		t.Errorf("got %+v %v after %v", ct, src, time.Since(start))
+	}
+}
+
+// Offline, the goal still has to turn into skills when it's worded the way people write it.
+func TestTargetsFallbackReadsGoalWording(t *testing.T) {
+	c, g := newCoach(t, llm.Off{})
+	tests := []struct {
+		goal string
+		want []string
+	}{
+		{"5 yrs TypeScript/React, some Postgres. I want to be a backend dev in Go.", []string{"Golang", "Docker"}}, // the spec's own sentence: Go backend preset
+		{"Backend engineer using Go", []string{"Golang", "Docker"}},
+		{"I want to learn Go", []string{"Golang"}},
+		{"Get into Kubernetes and Terraform", []string{"Kubernetes", "Terraform"}},
+	}
+	for _, tt := range tests {
+		ts, src := c.Targets(ctx, learn.Profile{Goal: learn.Goal{Text: tt.goal}})
+		if src != SourceFallback {
+			t.Errorf("%q: source = %v", tt.goal, src)
+		}
+		for _, name := range tt.want {
+			id := mustFind(t, g, name)
+			if !slices.ContainsFunc(ts, func(t learn.Target) bool { return t.SkillID == id }) {
+				t.Errorf("%q: missing %s in %+v", tt.goal, name, ts)
+			}
+		}
+	}
+	// Keywords match whole words only: "settle" must not pick the data engineer preset through "etl".
+	if ts, _ := c.Targets(ctx, learn.Profile{Goal: learn.Goal{Text: "settle down as a better person"}}); len(ts) != 0 {
+		t.Errorf("settle: %+v", ts)
 	}
 }

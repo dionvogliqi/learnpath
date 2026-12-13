@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 
+	"github.com/dion-flovi/learnpath/internal/graph"
 	"github.com/dion-flovi/learnpath/internal/learn"
 	"github.com/dion-flovi/learnpath/internal/llm"
 )
@@ -138,21 +140,70 @@ func (c *Coach) Targets(ctx context.Context, p learn.Profile) ([]learn.Target, S
 		c.fallback("targets", "no known skills in answer")
 	}
 
-	goal := strings.ToLower(p.Goal.Text)
+	return c.goalTargets(p), SourceFallback
+}
+
+// goalTargets is the offline answer to "which skills does this goal need": the first preset whose
+// keyword appears in the goal, or else every skill the goal names that the user doesn't list already.
+func (c *Coach) goalTargets(p learn.Profile) []learn.Target {
+	goal := words(p.Goal.Text)
 	for _, preset := range c.seeds.Presets {
-		for _, kw := range preset.Keywords {
-			if !strings.Contains(goal, strings.ToLower(kw)) {
-				continue
+		if !slices.ContainsFunc(preset.Keywords, func(kw string) bool { return containsAll(goal, words(kw)) }) {
+			continue
+		}
+		var ts []learn.Target
+		for _, name := range preset.Targets {
+			if s, ok := c.graph.Find(name); ok {
+				ts = append(ts, learn.Target{SkillID: s.ID, Name: s.Name, Level: preset.Level, Source: "preset"})
 			}
-			for _, name := range preset.Targets {
-				if s, ok := c.graph.Find(name); ok {
-					ts = append(ts, learn.Target{SkillID: s.ID, Name: s.Name, Level: preset.Level, Source: "preset"})
-				}
-			}
-			return ts, SourceFallback
+		}
+		return ts
+	}
+
+	var ts []learn.Target
+	add := func(s graph.Skill) {
+		listed := slices.ContainsFunc(p.Skills, func(us learn.UserSkill) bool { return us.SkillID == s.ID })
+		known := slices.ContainsFunc(ts, func(t learn.Target) bool { return t.SkillID == s.ID })
+		if !listed && !known {
+			ts = append(ts, learn.Target{SkillID: s.ID, Name: s.Name, Level: learn.LevelWorking, Source: "preset"})
 		}
 	}
-	return nil, SourceFallback
+	for i := 0; i < len(goal); i++ {
+		if i+1 < len(goal) { // two-word names first, such as "machine learning"
+			if s, ok := c.graph.Find(goal[i] + " " + goal[i+1]); ok {
+				add(s)
+				i++
+				continue
+			}
+		}
+		if s, ok := c.graph.Find(goal[i]); ok {
+			add(s)
+		}
+	}
+	return ts
+}
+
+// words splits text into lowercase words, keeping the symbols skill names use (C#, C++, Node.js).
+func words(text string) []string {
+	var out []string
+	for _, w := range strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !strings.ContainsRune("+#.", r)
+	}) {
+		if w = strings.TrimRight(w, "."); w != "" {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// containsAll reports whether every word of want appears in have.
+func containsAll(have, want []string) bool {
+	for _, w := range want {
+		if !slices.Contains(have, w) {
+			return false
+		}
+	}
+	return len(want) > 0
 }
 
 // Outline writes 3–6 steps for one gap skill, tailored to the profile. On failure it uses the seed

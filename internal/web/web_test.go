@@ -377,3 +377,20 @@ func TestDemoRouteOnlyWithDemoFlag(t *testing.T) {
 		t.Errorf("no recap after 3 days: %s", body)
 	}
 }
+
+// When no skills could be worked out for the goal, Today must say so instead of "goal reached".
+func TestTodayWithoutTargetsAsksForSkills(t *testing.T) {
+	e := newEnv(t, llm.Off{}, false)
+	uid := e.login("Ana")
+	p := learn.Profile{UserID: uid, Goal: learn.Goal{Kind: learn.GoalRole, Text: "become a pastry chef"}}
+	if _, err := e.svc.SaveProfile(context.Background(), p); err != nil {
+		t.Fatal(err)
+	}
+	body := e.do("GET", "/", uid, nil, false).Body.String()
+	if strings.Contains(body, "reached your goal") || !strings.Contains(body, "couldn't work out which skills") {
+		t.Errorf("today: %s", body)
+	}
+	if gap := e.do("GET", "/gap", uid, nil, false).Body.String(); strings.Contains(gap, "already have what this goal needs") {
+		t.Errorf("gap page claims the goal is met: %s", gap)
+	}
+}

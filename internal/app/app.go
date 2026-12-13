@@ -232,6 +232,7 @@ type Today struct {
 	Recap       []string
 	RecapSource coach.Source
 	GoalReached bool
+	NoTargets   bool // no skills could be worked out for the goal, so there is nothing to plan yet
 	Goal        learn.Goal
 }
 
@@ -254,7 +255,12 @@ func (s *Service) Today(ctx context.Context, uid int64) (Today, error) {
 	if next, ok := learn.Next(steps); ok {
 		t.Step = &next
 	} else {
-		t.GoalReached = true
+		targets, err := s.store.Targets(ctx, uid)
+		if err != nil {
+			return t, err
+		}
+		t.NoTargets = len(targets) == 0
+		t.GoalReached = !t.NoTargets
 	}
 
 	last, err := s.store.LastActivity(ctx, uid)

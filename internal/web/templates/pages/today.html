@@ -1,6 +1,12 @@
 {{define "body"}}
 {{with .Data}}
-{{if .GoalReached}}
+{{if .NoTargets}}
+<section class="card">
+  <h1>Pick what you want to learn.</h1>
+  <p>I couldn't work out which skills "{{.Goal.Text}}" needs. Add them on the Gap page and your path will be built from them.</p>
+  <div class="actions"><a class="primary" href="/gap">Add skills</a> <a href="/profile">Change your goal</a></div>
+</section>
+{{else if .GoalReached}}
 <section class="card">
   <h1>You've reached your goal.</h1>
   <p>Every step on your path is done, skipped or removed. Set a new goal on your profile to build the next path.</p>
