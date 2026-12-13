@@ -115,6 +115,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D5. Claude through the official Go SDK, two model tiers, structured outputs
+
+- **When:** day 1
+- **Area:** agent setup
+- **Context:** every LLM job returns data the app must trust (skill IDs, verdicts, step lists), and the daily card must not feel slow.
+- **Options considered:** free-text answers parsed by hand; forced tool calls; structured outputs (`output_config.format` with a JSON schema). For models: one model for everything; a strong model for writing plus a fast one for grading.
+- **Choice:** `anthropic-sdk-go/v2` with structured outputs. Claude Opus 5.5 at low effort writes profiles, outlines and steps; Claude Haiku 5.5 grades check answers. Both can be changed by env. Timeouts are 20 s and 10 s, with the SDK's own retry set to 1. Opus requests turn on the API's server-side refusal fallback.
+- **Why:** structured outputs give schema-valid JSON without parsing tricks (forced tool use is rejected by these models anyway). Grading is the moment the user waits on, so it gets the fast model. The SDK already retries 429/5xx, so a hand-written loop would only double the wait. Every failure is mapped to one `ErrUnavailable`, so callers have a single fallback path.
+- **Agent's role:** the agent checked the SDK's current API before writing the client and found that forced tool choice is rejected on these models, which is why it used structured outputs. I chose the two-tier split.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Design and plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.
