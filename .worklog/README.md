@@ -148,7 +148,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the card (progress, title, time) renders immediately. Its body loads with `hx-get` on page load. Content written by the LLM is cached per step; fallback content is not cached, so the next visit tries again.
 - **Why:** a slow or failed call only affects one area of the page, never the whole page. Generating the full path up front would cost dozens of calls for steps the user may skip. Trade-off: the first open of each step shows a short loading line.
 - **Agent's role:** I asked for the card to never wait on the LLM; the agent proposed the lazy fragment and decided not to cache fallback content.
-- **Commits:** `ee93b48`
+- **Commits:** `ee93b48`, `1c24455`, `6ec6de4`
 - **Looking back:**
 
 ### D10. Demo clock instead of real waiting
