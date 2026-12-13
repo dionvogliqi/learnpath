@@ -102,13 +102,13 @@ func (s *Server) done(w http.ResponseWriter, r *http.Request, uid int64, p learn
 		http.Error(w, "Unknown step.", http.StatusBadRequest)
 		return
 	}
-	st, c, _, err := s.stepAndContent(r, uid, id)
+	st, q, err := s.svc.Question(r.Context(), uid, id)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
-	if c.Question != "" {
-		s.fragment(w, "check", checkData{Step: st, Question: c.Question})
+	if q != "" {
+		s.fragment(w, "check", checkData{Step: st, Question: q})
 		return
 	}
 	s.accept(w, r, uid, p)
@@ -123,12 +123,12 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request, uid int64, p lear
 	answer := r.FormValue("answer")
 	res, err := s.svc.SubmitAnswer(r.Context(), uid, id, answer)
 	if errors.Is(err, app.ErrEmptyAnswer) {
-		st, c, _, err := s.stepAndContent(r, uid, id)
+		st, q, err := s.svc.Question(r.Context(), uid, id)
 		if err != nil {
 			s.fail(w, err)
 			return
 		}
-		s.fragment(w, "check", checkData{Step: st, Question: c.Question, Error: "Write a short answer first, or skip the check."})
+		s.fragment(w, "check", checkData{Step: st, Question: q, Error: "Write a short answer first, or skip the check."})
 		return
 	}
 	if err != nil {

@@ -265,6 +265,7 @@ func TestCheckFlowRight(t *testing.T) {
 	uid := e.onboard("Ana")
 	fake.Respond = liveFake("right")
 	id := e.today(uid).Step.ID
+	e.do("GET", stepURL(id, "content"), uid, nil, true)
 
 	check := e.do("POST", stepURL(id, "done"), uid, url.Values{}, true).Body.String()
 	if !strings.Contains(check, "What do you check first?") || !strings.Contains(check, "Skip check") {
@@ -395,5 +396,21 @@ func TestTodayWithoutTargetsAsksForSkills(t *testing.T) {
 	}
 	if gap := e.do("GET", "/gap", uid, nil, false).Body.String(); strings.Contains(gap, "already have what this goal needs") {
 		t.Errorf("gap page claims the goal is met: %s", gap)
+	}
+}
+
+// Done asks only the question the user saw. When the card showed fallback content, nothing was
+// cached, and Done must not call the LLM again: it marks the step done.
+func TestDoneDoesNotRegenerateContent(t *testing.T) {
+	fake := &llm.Fake{}
+	e := newEnv(t, fake, false)
+	uid := e.onboard("Ana")
+	id := e.today(uid).Step.ID
+	e.do("GET", stepURL(id, "content"), uid, nil, true) // LLM down: fallback content, not cached
+	fake.Respond = liveFake("right")                      // LLM comes back before the click
+	before := len(fake.Calls)
+	res := e.do("POST", stepURL(id, "done"), uid, url.Values{}, true).Body.String()
+	if n := len(fake.Calls) - before; n != 0 || !strings.Contains(res, "Marked as done") {
+		t.Errorf("Done made %d LLM calls: %s", n, res)
 	}
 }

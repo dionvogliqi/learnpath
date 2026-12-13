@@ -19,6 +19,8 @@ type ClaudeConfig struct {
 	SmartTimeout time.Duration // default 20s
 	FastTimeout  time.Duration // default 10s
 	Log          *slog.Logger
+
+	ClientOptions []option.RequestOption // extra SDK options; tests point the client at a local server
 }
 
 // Claude asks Claude for JSON through structured outputs.
@@ -45,7 +47,8 @@ func NewClaude(cfg ClaudeConfig) *Claude {
 	if cfg.Log == nil {
 		cfg.Log = slog.Default()
 	}
-	return &Claude{client: anthropic.NewClient(option.WithMaxRetries(1)), cfg: cfg}
+	opts := append([]option.RequestOption{option.WithMaxRetries(1)}, cfg.ClientOptions...)
+	return &Claude{client: anthropic.NewClient(opts...), cfg: cfg}
 }
 
 // JSON sends req and returns the model's JSON object. Every failure wraps ErrUnavailable.

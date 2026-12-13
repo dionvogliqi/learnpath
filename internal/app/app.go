@@ -338,6 +338,27 @@ func (s *Service) Content(ctx context.Context, uid, stepID int64) (learn.Content
 	return c, src, nil
 }
 
+// Question returns a step and the check question the user was shown for it. Only content written
+// by the LLM is cached, and only that content has a question, so a cache miss means there is no
+// question to ask. It never calls the LLM.
+func (s *Service) Question(ctx context.Context, uid, stepID int64) (learn.Step, string, error) {
+	st, err := s.store.Step(ctx, uid, stepID)
+	if err != nil {
+		return st, "", err
+	}
+	c, err := s.shownContent(ctx, st.ID)
+	return st, c.Question, err
+}
+
+// shownContent returns the cached content for a step, or zero content if none was cached.
+func (s *Service) shownContent(ctx context.Context, stepID int64) (learn.Content, error) {
+	c, _, err := s.store.Content(ctx, stepID)
+	if errors.Is(err, store.ErrNotFound) {
+		return learn.Content{}, nil
+	}
+	return c, err
+}
+
 // CheckResult is the outcome of a graded answer.
 type CheckResult struct {
 	Grade    learn.Grade
@@ -361,7 +382,7 @@ func (s *Service) SubmitAnswer(ctx context.Context, uid, stepID int64, answer st
 	if err != nil {
 		return CheckResult{}, err
 	}
-	content, _, err := s.Content(ctx, uid, stepID)
+	content, err := s.shownContent(ctx, st.ID) // grade against what the user read, never new content
 	if err != nil {
 		return CheckResult{}, err
 	}
