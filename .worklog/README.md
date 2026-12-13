@@ -79,6 +79,30 @@ The first command should list the commits for that decision. The second should s
 - **Commits:**
 - **Looking back:**
 
+### D3. Deterministic core, LLM layer on top
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** the LLM has to do real work, and judges also score what happens when an LLM call fails.
+- **Options considered:** plain Go computes the gap, path order and progress while the LLM adds understanding and content; or the LLM plans everything through tool calls.
+- **Choice:** a pure domain package (no I/O, no LLM) for gap, ordering, recompute and replanning rules. The LLM writes profiles, outlines, step content and checks through validated structured output.
+- **Why:** when the LLM is down the app still has a path, only with simpler content, and the core is easy to test with table-driven tests. Trade-off: ordering is rule-based rather than as clever as a free-form planner.
+- **Agent's role:** the agent proposed both options; I chose this one. While writing the gap tests, the agent caught that removing a skill must also drop prerequisites that only that skill needed, and added a test for it.
+- **Commits:**
+- **Looking back:**
+
+### D8. One `learn` package for the domain instead of gap/path/progress packages
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** the design sketched separate packages for gap analysis, path building and progress.
+- **Options considered:** three packages; one domain package with a file per concern.
+- **Choice:** one package, `internal/learn`, with `gap.go`, `path.go` and `progress.go`.
+- **Why:** all three share every type (steps, outlines, diffs). Separate packages would add import noise and exported names without hiding anything. Idiomatic Go favors fewer, larger packages. Trade-off: the package is bigger.
+- **Agent's role:** the agent made this call while planning and flagged it as a deviation from the design.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 Design and plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.
