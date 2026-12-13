@@ -52,7 +52,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Go.
 - **Why:** Go has one conventional way to do most things (gofmt, standard library HTTP, errors as values), so "idiomatic" has a clear bar. The standard library covers a web app without a framework. Errors as return values make the LLM failure path explicit in the code. Trade-off: less built-in structure than Spring, so package boundaries are on me.
 - **Agent's role:** I asked the agent to compare the three stacks against the judging criteria; it recommended Go and I agreed.
-- **Commits:**
+- **Commits:** `fd90bf3`
 - **Looking back:**
 
 ### D2. Server-rendered UI with html/template + htmx
@@ -64,7 +64,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** server-rendered pages from Go, htmx for in-place updates, no JS build.
 - **Why:** keeps almost all code in Go (React would put half the code in my home stack), one binary, and a one-card screen records well for the demo. A terminal UI makes editing a profile and showing the whole path clumsy. Trade-off: less slick than a SPA.
 - **Agent's role:** the agent laid out the three options with trade-offs; I picked its recommendation.
-- **Commits:**
+- **Commits:** `fd90bf3`, `442b725`, `bdc8296`
 - **Looking back:**
 
 ### D7. Classify parent links as prerequisite, grouping-only or inverted
@@ -76,7 +76,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** an embedded `data/overrides.json` naming grouping-only parents, inverted links and name aliases ("Go" → Golang). Every other parent link is a prerequisite.
 - **Why:** taking the graph literally would teach "DevOps (4 steps)" before Kubernetes and Android before Kotlin, which looks wrong on screen. Ignoring parents loses real ordering. Trade-off: the overrides list is hand-maintained and has to grow with the graph.
 - **Agent's role:** a reviewer agent reading the design flagged the category parents and the Kotlin/Android inversion; I chose the overrides file, and the agent wrote it with tests for each kind of link.
-- **Commits:**
+- **Commits:** `301cfe7`
 - **Looking back:**
 
 ### D3. Deterministic core, LLM layer on top
@@ -88,7 +88,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** a pure domain package (no I/O, no LLM) for gap, ordering, recompute and replanning rules. The LLM writes profiles, outlines, step content and checks through validated structured output.
 - **Why:** when the LLM is down the app still has a path, only with simpler content, and the core is easy to test with table-driven tests. Trade-off: ordering is rule-based rather than as clever as a free-form planner.
 - **Agent's role:** the agent proposed both options; I chose this one. While writing the gap tests, the agent caught that removing a skill must also drop prerequisites that only that skill needed, and added a test for it.
-- **Commits:**
+- **Commits:** `eb42c8f`, `d45a21c`, `dfd1017`, `2f4a664`, `20f7e23`
 - **Looking back:**
 
 ### D8. One `learn` package for the domain instead of gap/path/progress packages
@@ -100,7 +100,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** one package, `internal/learn`, with `gap.go`, `path.go` and `progress.go`.
 - **Why:** all three share every type (steps, outlines, diffs). Separate packages would add import noise and exported names without hiding anything. Idiomatic Go favors fewer, larger packages. Trade-off: the package is bigger.
 - **Agent's role:** the agent made this call while planning and flagged it as a deviation from the design.
-- **Commits:**
+- **Commits:** `eb42c8f`
 - **Looking back:**
 
 ### D4. SQLite through the pure-Go driver
@@ -112,7 +112,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `modernc.org/sqlite` behind `database/sql`, schema embedded and applied at startup, one open connection.
 - **Why:** no cgo and no external database, so `go run .` works on any machine. Real transactions make "replace the whole path" safe. Caching generated content in the DB means a step generated once never needs the LLM again. Trade-off: a bigger binary and slower than cgo SQLite, which doesn't matter at this scale.
 - **Agent's role:** the agent proposed the driver and schema and wrote the store test-first; I checked the ownership checks (a step from another user is "not found").
-- **Commits:**
+- **Commits:** `aa55040`
 - **Looking back:**
 
 ### D5. Claude through the official Go SDK, two model tiers, structured outputs
@@ -124,7 +124,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `anthropic-sdk-go/v2` with structured outputs. Claude Opus 5.5 at low effort writes profiles, outlines and steps; Claude Haiku 5.5 grades check answers. Both can be changed by env. Timeouts are 20 s and 10 s, with the SDK's own retry set to 1. Opus requests turn on the API's server-side refusal fallback.
 - **Why:** structured outputs give schema-valid JSON without parsing tricks (forced tool use is rejected by these models anyway). Grading is the moment the user waits on, so it gets the fast model. The SDK already retries 429/5xx, so a hand-written loop would only double the wait. Every failure is mapped to one `ErrUnavailable`, so callers have a single fallback path.
 - **Agent's role:** the agent checked the SDK's current API before writing the client and found that forced tool choice is rejected on these models, which is why it used structured outputs. I chose the two-tier split.
-- **Commits:**
+- **Commits:** `e40890e`
 - **Looking back:**
 
 ### D6. Every LLM job has a validated fallback, and the check never blocks
@@ -136,7 +136,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the `coach` package runs seven LLM jobs (profile, targets, outline, step content, grading, review step, recap). Each one validates the model's output against hard rules (known skill names, 3–6 steps, a real verdict, an https docs link) and falls back to seed data: goal presets, per-skill outlines, docs links, step titles. A grading failure turns "Done" into a self-reported step flagged for a later check. The check can always be skipped.
 - **Why:** the user never sees an LLM error, only simpler content with a small "offline" marker. Validation also protects against well-formed but wrong answers (a made-up skill name, a `javascript:` link). Trade-off: the seed data is small and hand-written.
 - **Agent's role:** I set the rule "the check never blocks". The agent wrote the validation table and a test for each fallback, including a hung LLM call that must return the fallback when its deadline passes.
-- **Commits:**
+- **Commits:** `a32932f`, `20f7e23`
 - **Looking back:**
 
 ### D9. Load step content lazily with htmx
@@ -148,7 +148,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the card (progress, title, time) renders immediately. Its body loads with `hx-get` on page load. Content written by the LLM is cached per step; fallback content is not cached, so the next visit tries again.
 - **Why:** a slow or failed call only affects one area of the page, never the whole page. Generating the full path up front would cost dozens of calls for steps the user may skip. Trade-off: the first open of each step shows a short loading line.
 - **Agent's role:** I asked for the card to never wait on the LLM; the agent proposed the lazy fragment and decided not to cache fallback content.
-- **Commits:**
+- **Commits:** `ee93b48`
 - **Looking back:**
 
 ### D10. Demo clock instead of real waiting
@@ -160,9 +160,11 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the service clock is real time plus a day offset stored in settings. `POST /demo/advance` exists only when `DEMO=1`.
 - **Why:** the recap logic runs exactly as it would in real life, and the same injectable clock makes it testable. The route can't be reached in normal runs. Trade-off: one extra setting and route.
 - **Agent's role:** the agent proposed it while planning the demo script; I agreed.
-- **Commits:**
+- **Commits:** `ee93b48`
 - **Looking back:**
 
 ## Anything else
 
-Design and plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.
+- Design and plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.
+- Decision IDs were assigned while planning, so D7 (skill-graph overrides) was carried out before D3.
+- Known limitations: the offline fallback orders skills by the graph's order, so an offline "Go backend" path starts with SQL rather than Go. There's no auth: profiles are picked by name, which is fine for a local tool.
