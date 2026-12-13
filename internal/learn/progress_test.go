@@ -81,7 +81,9 @@ func TestInsertAfter(t *testing.T) {
 }
 
 func TestAfterCheck(t *testing.T) {
-	a := func(step int64, skill int, v Verdict) Attempt { return Attempt{StepID: step, SkillID: skill, Verdict: v} }
+	a := func(step int64, skill int, v Verdict) Attempt {
+		return Attempt{StepID: step, SkillID: skill, Verdict: v}
+	}
 	tests := []struct {
 		name    string
 		prior   []Attempt
