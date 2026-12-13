@@ -373,8 +373,11 @@ func TestDemoRouteOnlyWithDemoFlag(t *testing.T) {
 			t.Fatalf("advance = %d", rec.Code)
 		}
 	}
-	if body := e.do("GET", "/", uid, nil, false).Body.String(); !strings.Contains(body, "Welcome back") {
+	if body := e.do("GET", "/", uid, nil, false).Body.String(); !strings.Contains(body, `hx-get="/recap"`) {
 		t.Errorf("no recap after 3 days: %s", body)
+	}
+	if recap := e.do("GET", "/recap", uid, nil, true).Body.String(); !strings.Contains(recap, "Welcome back") || !strings.Contains(recap, "Offline mode") {
+		t.Errorf("recap fragment: %s", recap)
 	}
 }
 

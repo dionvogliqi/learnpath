@@ -70,3 +70,13 @@
   {{end}}{{end}}
 </div>
 {{end}}
+
+{{define "recap"}}
+{{if .Bullets}}
+<section class="recap" aria-label="Recap">
+  <strong>Welcome back. Last time you covered:</strong>
+  <ul>{{range .Bullets}}<li>{{.}}</li>{{end}}</ul>
+  {{if .Offline}}<p class="offline">Offline mode: this is a plain list until the AI coach is reachable.</p>{{end}}
+</section>
+{{end}}
+{{end}}

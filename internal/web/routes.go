@@ -20,6 +20,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /steps/{id}/accept", s.withUser(s.accept))
 	mux.HandleFunc("POST /steps/{id}/skip", s.withUser(s.skip))
 	mux.HandleFunc("POST /skills/{skill}/skip-rest", s.withUser(s.skipRest))
+	mux.HandleFunc("GET /recap", s.withUser(s.recap))
 	mux.HandleFunc("GET /later", s.withUser(s.later))
 	if s.demo {
 		mux.HandleFunc("POST /demo/advance", s.advanceDay)

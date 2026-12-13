@@ -384,17 +384,39 @@ func TestRecapAfterThreeDays(t *testing.T) {
 			}
 			today, _ := s.Today(ctx, uid)
 			s.AcceptDone(ctx, uid, today.Step.ID)
-			if t0, _ := s.Today(ctx, uid); len(t0.Recap) != 0 {
-				t.Errorf("no recap expected yet: %v", t0.Recap)
+			if t0, _ := s.Today(ctx, uid); t0.ShowRecap {
+				t.Error("no recap expected yet")
 			}
 			for range 3 {
 				s.AdvanceDay(ctx)
 			}
-			today, err := s.Today(ctx, uid)
-			if err != nil || len(today.Recap) == 0 || today.RecapSource != c.want {
+			if today, err := s.Today(ctx, uid); err != nil || !today.ShowRecap {
 				t.Errorf("Today = %+v, %v", today, err)
 			}
+			recap, src, err := s.Recap(ctx, uid)
+			if err != nil || len(recap) == 0 || src != c.want {
+				t.Errorf("Recap = %v, %v, %v", recap, src, err)
+			}
 		})
+	}
+}
+
+// Today must never wait on the LLM: the recap loads separately.
+func TestTodayMakesNoLLMCall(t *testing.T) {
+	sc := newScript()
+	s := newService(t, sc.fake)
+	uid := onboard(t, s, "Ana")
+	today, _ := s.Today(ctx, uid)
+	s.AcceptDone(ctx, uid, today.Step.ID)
+	for range 3 {
+		s.AdvanceDay(ctx)
+	}
+	before := len(sc.fake.Calls)
+	if _, err := s.Today(ctx, uid); err != nil {
+		t.Fatal(err)
+	}
+	if calls := sc.fake.Calls[before:]; len(calls) != 0 {
+		t.Errorf("Today made %d LLM calls", len(calls))
 	}
 }
 

@@ -17,12 +17,7 @@
   <p>{{.Goal.Text}}: step {{add .Done 1}} of {{.Total}}, about {{plural .Estimate.Weeks "week" "weeks"}} left</p>
   <div class="segments" aria-hidden="true">{{range .Segments}}<span class="{{.}}"></span>{{end}}</div>
 </div>
-{{if .Recap}}
-<section class="recap" aria-label="Recap">
-  <strong>Welcome back. Last time you covered:</strong>
-  <ul>{{range .Recap}}<li>{{.}}</li>{{end}}</ul>
-</section>
-{{end}}
+{{if .ShowRecap}}<div hx-get="/recap" hx-trigger="load" hx-swap="outerHTML"></div>{{end}}
 {{with .Step}}
 <article class="card">
   <p class="meta">{{.SkillName}}{{if eq .Kind "review"}}, review{{end}}. About 20 minutes.</p>

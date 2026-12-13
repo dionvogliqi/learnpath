@@ -36,7 +36,7 @@ func (s *Server) todayPage(w http.ResponseWriter, r *http.Request, uid int64, p 
 	if t.GoalReached {
 		title = "Goal reached"
 	}
-	s.render(w, http.StatusOK, "today", view{Title: title, Nav: "today", User: p.Name, Data: d}) // the card shows its own offline note
+	s.render(w, http.StatusOK, "today", view{Title: title, Nav: "today", User: p.Name, Data: d})
 }
 
 type contentData struct {
@@ -206,4 +206,19 @@ func (s *Server) advanceDay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	redirect(w, r, "/")
+}
+
+type recapData struct {
+	Bullets []string
+	Offline bool
+}
+
+// recap is loaded into the daily card after the page renders, so a slow LLM never delays the page.
+func (s *Server) recap(w http.ResponseWriter, r *http.Request, uid int64, p learn.Profile) {
+	bullets, src, err := s.svc.Recap(r.Context(), uid)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.fragment(w, "recap", recapData{Bullets: bullets, Offline: offline(src)})
 }

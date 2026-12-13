@@ -261,14 +261,13 @@ type Today struct {
 	Step        *learn.Step
 	Done, Total int
 	Estimate    learn.Estimate
-	Recap       []string
-	RecapSource coach.Source
+	ShowRecap   bool // away 3+ days: the page loads a recap from Recap
 	GoalReached bool
 	NoTargets   bool // no skills could be worked out for the goal, so there is nothing to plan yet
 	Goal        learn.Goal
 }
 
-// Today returns the next step, progress, and a recap if the user has been away three days or more.
+// Today returns the next step, progress, and whether to show a recap. It makes no LLM call.
 func (s *Service) Today(ctx context.Context, uid int64) (Today, error) {
 	p, err := s.store.Profile(ctx, uid)
 	if err != nil {
@@ -299,10 +298,19 @@ func (s *Service) Today(ctx context.Context, uid int64) (Today, error) {
 	if err != nil {
 		return t, err
 	}
-	if learn.NeedsRecap(last, s.Now(ctx)) {
-		t.Recap, t.RecapSource = s.coach.Recap(ctx, steps)
-	}
+	t.ShowRecap = learn.NeedsRecap(last, s.Now(ctx))
 	return t, nil
+}
+
+// Recap reminds the user what they covered last. It is separate from Today so the page never waits
+// for it.
+func (s *Service) Recap(ctx context.Context, uid int64) ([]string, coach.Source, error) {
+	steps, err := s.store.Steps(ctx, uid)
+	if err != nil {
+		return nil, "", err
+	}
+	recap, src := s.coach.Recap(ctx, steps)
+	return recap, src, nil
 }
 
 // Content returns a step's content. Content written by the LLM is cached; fallback content is not,
