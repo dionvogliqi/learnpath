@@ -397,3 +397,35 @@ func TestRecapAfterThreeDays(t *testing.T) {
 		})
 	}
 }
+
+// slowOutlines delays every outline call, so onboarding time shows whether they run in parallel.
+type slowOutlines struct {
+	*script
+	delay time.Duration
+	mu    sync.Mutex
+	calls int
+}
+
+func (s *slowOutlines) JSON(ctx context.Context, r llm.Request) ([]byte, error) {
+	if strings.Contains(r.System, "[job:outline]") {
+		s.mu.Lock()
+		s.calls++
+		s.mu.Unlock()
+		time.Sleep(s.delay)
+	}
+	return s.fake.JSON(ctx, r)
+}
+
+func TestOutlinesAreWrittenInParallel(t *testing.T) {
+	slow := &slowOutlines{script: newScript(), delay: 200 * time.Millisecond}
+	s := newService(t, slow)
+	start := time.Now()
+	onboard(t, s, "Ana")
+	elapsed := time.Since(start)
+	if slow.calls < 2 {
+		t.Fatalf("only %d outline calls; the test needs at least 2", slow.calls)
+	}
+	if serial := time.Duration(slow.calls) * slow.delay; elapsed > serial-slow.delay/2 {
+		t.Errorf("%d outlines took %v; one after another would take %v", slow.calls, elapsed, serial)
+	}
+}

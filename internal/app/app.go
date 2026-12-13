@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dion-flovi/learnpath/internal/coach"
@@ -124,6 +125,44 @@ func (s *Service) gap(ctx context.Context, uid int64) (learn.Profile, []learn.Ga
 	return p, learn.Gap(p, targets, s.graph, excluded), nil
 }
 
+// maxParallelOutlines caps how many outline calls run at once.
+const maxParallelOutlines = 6
+
+// writeOutlines asks the coach for every gap skill that has no outline yet, in parallel, and saves
+// the results into outlines. Each call has its own timeout and fallback, so this waits for the
+// slowest call at most once rather than once per skill.
+func (s *Service) writeOutlines(ctx context.Context, p learn.Profile, gap []learn.GapSkill, outlines map[int]learn.Outline) error {
+	var missing []learn.GapSkill
+	for _, gs := range gap {
+		if _, ok := outlines[gs.SkillID]; !ok {
+			missing = append(missing, gs)
+		}
+	}
+	type written struct {
+		outline learn.Outline
+		source  coach.Source
+	}
+	results := make([]written, len(missing))
+	sem := make(chan struct{}, maxParallelOutlines)
+	var wg sync.WaitGroup
+	for i, gs := range missing {
+		wg.Go(func() {
+			sem <- struct{}{}
+			defer func() { <-sem }()
+			results[i].outline, results[i].source = s.coach.Outline(ctx, p, gs)
+		})
+	}
+	wg.Wait()
+
+	for i, r := range results {
+		if err := s.store.SaveOutline(ctx, p.UserID, r.outline, string(r.source)); err != nil {
+			return err
+		}
+		outlines[missing[i].SkillID] = r.outline
+	}
+	return nil
+}
+
 // Replan rebuilds the path from the current gap, keeping history, and records the change.
 func (s *Service) Replan(ctx context.Context, uid int64, reason string) (learn.Diff, error) {
 	p, gap, err := s.gap(ctx, uid)
@@ -134,15 +173,8 @@ func (s *Service) Replan(ctx context.Context, uid int64, reason string) (learn.D
 	if err != nil {
 		return learn.Diff{}, err
 	}
-	for _, gs := range gap {
-		if _, ok := outlines[gs.SkillID]; ok {
-			continue
-		}
-		o, src := s.coach.Outline(ctx, p, gs)
-		if err := s.store.SaveOutline(ctx, uid, o, string(src)); err != nil {
-			return learn.Diff{}, err
-		}
-		outlines[gs.SkillID] = o
+	if err := s.writeOutlines(ctx, p, gap, outlines); err != nil {
+		return learn.Diff{}, err
 	}
 
 	current, err := s.store.Steps(ctx, uid)
