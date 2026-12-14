@@ -66,14 +66,19 @@ func LoadSeeds(fsys fs.FS) (Seeds, error) {
 // Coach runs the LLM jobs. It is safe for concurrent use.
 type Coach struct {
 	llm   llm.Client
+	chat  llm.Chatter
 	graph *graph.Graph
 	seeds Seeds
 	log   *slog.Logger
 }
 
-// New returns a Coach.
+// New returns a Coach. If c can also chat (llm.Chatter), Run uses it; otherwise Run is always unavailable.
 func New(c llm.Client, g *graph.Graph, s Seeds, log *slog.Logger) *Coach {
-	return &Coach{llm: c, graph: g, seeds: s, log: log}
+	chat, ok := c.(llm.Chatter)
+	if !ok {
+		chat = llm.Off{}
+	}
+	return &Coach{llm: c, chat: chat, graph: g, seeds: s, log: log}
 }
 
 // ask sends one job to the LLM and decodes the answer into out. Any failure is logged and returned,

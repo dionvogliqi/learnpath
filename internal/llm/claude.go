@@ -231,6 +231,13 @@ func WithRetryNotice(ctx context.Context, notify func(reason string)) context.Co
 	return context.WithValue(ctx, noticeKey{}, notify)
 }
 
+// NoticeRetry tells the context's reporter, if any, that a call is being retried and why.
+func NoticeRetry(ctx context.Context, reason string) {
+	if notify, ok := ctx.Value(noticeKey{}).(func(string)); ok {
+		notify(reason)
+	}
+}
+
 func countAttempts(ctx context.Context) context.Context {
 	return context.WithValue(ctx, attemptsKey{}, &attempts{})
 }
@@ -243,8 +250,8 @@ func noticeRetries(req *http.Request, next option.MiddlewareNext) (*http.Respons
 		return next(req)
 	}
 	a.n++
-	if notify, ok := req.Context().Value(noticeKey{}).(func(string)); ok && a.n > 1 && a.last != "" {
-		notify(a.last)
+	if a.n > 1 && a.last != "" {
+		NoticeRetry(req.Context(), a.last)
 	}
 	resp, err := next(req)
 	switch {
