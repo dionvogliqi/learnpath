@@ -37,6 +37,21 @@ func (s *Store) SaveOutline(ctx context.Context, uid int64, o learn.Outline, sou
 	return nil
 }
 
+// SetOutlinePriority changes the priority of one of the user's outlines. Lower goes first.
+func (s *Store) SetOutlinePriority(ctx context.Context, uid int64, skillID, priority int) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE outlines SET priority = ? WHERE user_id = ? AND skill_id = ?`,
+		priority, uid, skillID)
+	if err != nil {
+		return fmt.Errorf("store: outline priority: %w", err)
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return fmt.Errorf("store: outline priority: %w", err)
+	} else if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 // Outlines returns the user's cached outlines by skill ID.
 func (s *Store) Outlines(ctx context.Context, uid int64) (map[int]learn.Outline, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT skill_id, note, priority, steps FROM outlines WHERE user_id = ?`, uid)

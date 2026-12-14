@@ -116,6 +116,22 @@ func TestOutlines(t *testing.T) {
 	}
 }
 
+func TestSetOutlinePriority(t *testing.T) {
+	s := open(t)
+	uid, _ := s.CreateOrGetUser(ctx, "Ana")
+	other, _ := s.CreateOrGetUser(ctx, "Bo")
+	s.SaveOutline(ctx, uid, learn.Outline{SkillID: 79, Priority: 3, Steps: []learn.StepDraft{{Title: "A"}}}, "llm")
+	if err := s.SetOutlinePriority(ctx, uid, 79, -1); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := s.Outlines(ctx, uid); got[79].Priority != -1 || len(got[79].Steps) != 1 {
+		t.Errorf("outline = %+v", got[79])
+	}
+	if err := s.SetOutlinePriority(ctx, other, 79, 1); !errors.Is(err, ErrNotFound) {
+		t.Errorf("another user's outline: err = %v", err)
+	}
+}
+
 func TestReplaceStepsKeepsIDs(t *testing.T) {
 	s := open(t)
 	uid, _ := s.CreateOrGetUser(ctx, "Ana")
