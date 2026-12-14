@@ -14,6 +14,8 @@ func newTestScrubber() *scrubber {
 func TestText(t *testing.T) {
 	ghToken := "ghp_" + strings.Repeat("a1B2", 9) // built from parts, so the repo's key check never matches a fixture
 	antKey := "sk-" + "ant-api03-abc_DEF-123"
+	patToken := "github_" + "pat_" + strings.Repeat("A1b2_", 6)
+	awsKey := "AKIA" + "ABCDEFGHIJ234567"
 	tests := []struct {
 		name, in, want string
 	}{
@@ -23,6 +25,7 @@ func TestText(t *testing.T) {
 		{"temp dir", "/private/tmp/claude-501/s/42/scratchpad/a.txt", "/tmp/claude/s/42/scratchpad/a.txt"},
 		{"email", "mail a.b+c@gmail.com now.", "mail [email] now."},
 		{"email after a newline", "line\nfoo@bar.co.uk", "line\n[email]"},
+		{"masked email", "author d***@gmail.com", "author [email]"},
 		{"git remote kept", "git@github.com:alice/app.git", "git@github.com:alice/app.git"},
 		{"co-author kept", "Co-Authored-By: Claude <noreply@anthropic.com>", "Co-Authored-By: Claude <noreply@anthropic.com>"},
 		{"module version kept", "anthropic-sdk-go/v2@v2.21.0", "anthropic-sdk-go/v2@v2.21.0"},
@@ -30,6 +33,13 @@ func TestText(t *testing.T) {
 		{"anthropic key", "key " + antKey + " here", "key [key] here"},
 		{"github token", "token " + ghToken, "token [token]"},
 		{"bearer token", "Authorization: Bearer abcdefghijklmnop.qrs", "Authorization: Bearer [token]"},
+		{"fine-grained github token", "token " + patToken, "token [token]"},
+		{"aws key", "id " + awsKey + " set", "id [key] set"},
+		{"basic auth", "Authorization: Basic dXNlcjpwYXNz", "Authorization: Basic [token]"},
+		{"credentials in a URL", "https://bob:s3cret-pw@example.com/repo.git", "https://[credentials]@example.com/repo.git"},
+		{"secret assignment", "export MY_API_KEY=abcd1234efgh DB_PASSWORD=hunter2hunter", "export MY_API_KEY=[redacted] DB_PASSWORD=[redacted]"},
+		{"assignment from a variable kept", "ANTHROPIC_API_KEY=$KEY go run .", "ANTHROPIC_API_KEY=$KEY go run ."},
+		{"a regex that names /Users/ kept", "grep -rnE '/Users/|@[a-z]+' logs/", "grep -rnE '/Users/|@[a-z]+' logs/"},
 		{"private term, any case", "ssh to the initech box at ACME-CORP", "ssh to the [redacted] box at [redacted]"},
 		{"plain text unchanged", "go test ./...", "go test ./..."},
 	}
@@ -59,6 +69,8 @@ func TestValue(t *testing.T) {
 			`{"type":"thinking","thinking":"","signature":""}`},
 		{"large base64 string", `{"file":{"base64":"` + longBase64 + `"}}`,
 			`{"file":{"base64":"[binary removed]"}}`},
+		{"paths in keys", `{"trackedFileBackups":{"/Users/alice/app/main.go":{"v":1}}}`,
+			`{"trackedFileBackups":{"~/app/main.go":{"v":1}}}`},
 		{"strings scrubbed inside arrays", `{"cwd":"/Users/alice/app","args":["/Users/alice/x"]}`,
 			`{"cwd":"~/app","args":["~/x"]}`},
 	}

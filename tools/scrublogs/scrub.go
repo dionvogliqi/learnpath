@@ -17,14 +17,19 @@ type rule struct {
 // Order matters: keys before paths, and private terms last, so a term inside a path is caught too.
 var rules = []rule{
 	{regexp.MustCompile(`sk-ant-[A-Za-z0-9_-]+`), "[key]"},
+	{regexp.MustCompile(`\b(?:AKIA|ASIA)[A-Z0-9]{16}\b`), "[key]"},
 	{regexp.MustCompile(`gh[pousr]_[A-Za-z0-9]{20,}`), "[token]"},
+	{regexp.MustCompile(`github_pat_[A-Za-z0-9_]{20,}`), "[token]"},
 	{regexp.MustCompile(`(?i)\bBearer [A-Za-z0-9._~+/-]{16,}=*`), "Bearer [token]"},
+	{regexp.MustCompile(`(?i)\bBasic [A-Za-z0-9+/]{8,}=*`), "Basic [token]"},
+	{regexp.MustCompile(`://[^/\s:@"']+:[^/\s@"']+@`), "://[credentials]@"},
+	{regexp.MustCompile(`(?i)\b([A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD))=[^\s"'$][^\s"']{7,}`), "${1}=[redacted]"},
 	{regexp.MustCompile(`/private/tmp/claude-\d+/`), "/tmp/claude/"},
-	{regexp.MustCompile(`/(?:Users|home)/[^/\s"'\\<>]+`), "~"},
+	{regexp.MustCompile(`/(?:Users|home)/[A-Za-z0-9][^/\s"'\\<>|]*`), "~"},
 	{regexp.MustCompile(`-Users-[A-Za-z0-9._]+-`), "-Users-user-"},
 }
 
-var emailRE = regexp.MustCompile(`[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}`)
+var emailRE = regexp.MustCompile(`[A-Za-z0-9._%+*-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}`)
 
 // keptEmails are addresses that identify no one: git remotes and the agent's co-author trailer.
 var keptEmails = map[string]bool{"git@github.com": true, "noreply@anthropic.com": true}
@@ -73,7 +78,7 @@ func (s *scrubber) text(in string) string {
 	return out
 }
 
-// value scrubs a decoded JSON value: every string, plus fields that name an account or an email,
+// value scrubs a decoded JSON value: every string and key, plus fields that name an account or an email,
 // image blocks, thinking signatures and large base64 blobs.
 func (s *scrubber) value(v any) any {
 	switch v := v.(type) {
@@ -81,17 +86,18 @@ func (s *scrubber) value(v any) any {
 		if v["type"] == "image" {
 			return map[string]any{"type": "text", "text": "[image removed]"}
 		}
+		out := make(map[string]any, len(v))
 		for k, child := range v {
 			switch {
 			case sensitiveKey(k):
-				v[k] = "[removed]"
+				out[k] = "[removed]"
 			case k == "signature":
-				v[k] = ""
+				out[k] = ""
 			default:
-				v[k] = s.value(child)
+				out[s.text(k)] = s.value(child) // keys can be paths too
 			}
 		}
-		return v
+		return out
 	case []any:
 		for i, child := range v {
 			v[i] = s.value(child)
