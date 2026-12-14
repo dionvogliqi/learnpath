@@ -53,7 +53,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** Go has one conventional way to do most things (gofmt, standard library HTTP, errors as values), so "idiomatic" has a clear bar. The standard library covers a web app without a framework. Errors as return values make the LLM failure path explicit in the code. Trade-off: less built-in structure than Spring, so package boundaries are on me.
 - **Agent's role:** I asked the agent to compare the three stacks against the judging criteria; it recommended Go and I agreed.
 - **Commits:** `fd90bf3`
-- **Looking back:**
+- **Looking back:** The standard library covered everything: routing, templates, embedding, logging, SQL. The only two dependencies are the ones `CLAUDE.md` allows. `go test -race` ran on every commit and kept the coach's background runs honest. The language doesn't matter as much these days: with the help of agents, I can build in any language.
 
 ### D2. Server-rendered UI with html/template + htmx
 
@@ -65,7 +65,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** keeps almost all code in Go (React would put half the code in my home stack), one binary, and a one-card screen records well for the demo. A terminal UI makes editing a profile and showing the whole path clumsy. Trade-off: less slick than a SPA.
 - **Agent's role:** the agent laid out the three options with trade-offs; I picked its recommendation.
 - **Commits:** `fd90bf3`, `442b725`, `bdc8296`
-- **Looking back:**
+- **Looking back:** It held up when the coach arrived: the progress polling, the Stop button and reloading the card after a change are each a few htmx attributes, with no JavaScript of our own. The cost is that the coach polls every second instead of streaming; server-sent events would be the next step if it mattered.
 
 ### D7. Classify parent links as prerequisite, grouping-only or inverted
 
@@ -77,7 +77,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** taking the graph literally would teach "DevOps (4 steps)" before Kubernetes and Android before Kotlin, which looks wrong on screen. Ignoring parents loses real ordering. Trade-off: the overrides list is hand-maintained and has to grow with the graph.
 - **Agent's role:** a reviewer agent reading the design flagged the category parents and the Kotlin/Android inversion; I chose the overrides file, and the agent wrote it with tests for each kind of link.
 - **Commits:** `301cfe7`
-- **Looking back:**
+- **Looking back:** The paths look right with Claude on: Linux, then Go, then SQL for a Go backend goal. The weak spot is offline, where the order follows the graph and a Go path starts with SQL. The overrides list is still hand-kept. Next time I would let Claude decide the order, but the file was a nice touch and I would do it again.
 
 ### D3. Deterministic core, LLM layer on top
 
@@ -89,7 +89,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** when the LLM is down the app still has a path, only with simpler content, and the core is easy to test with table-driven tests. Trade-off: ordering is rule-based rather than as clever as a free-form planner.
 - **Agent's role:** the agent proposed both options; I chose this one. While writing the gap tests, the agent caught that removing a skill must also drop prerequisites that only that skill needed, and added a test for it.
 - **Commits:** `eb42c8f`, `d45a21c`, `dfd1017`, `2f4a664`, `20f7e23`
-- **Looking back:**
+- **Looking back:** This paid off most when building the coach: every tool wraps an action the app already had, and "do SQL first" needed only a priority column, because the planner already ordered by prerequisites. With Claude off, the app still builds a full path.
 
 ### D8. One `learn` package for the domain instead of gap/path/progress packages
 
@@ -101,7 +101,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** all three share every type (steps, outlines, diffs). Separate packages would add import noise and exported names without hiding anything. Idiomatic Go favors fewer, larger packages. Trade-off: the package is bigger.
 - **Agent's role:** the agent made this call while planning and flagged it as a deviation from the design.
 - **Commits:** `eb42c8f`
-- **Looking back:**
+- **Looking back:** No problems came from it; the package grew without becoming hard to follow. In hindsight a small decision, not one that shaped the solution.
 
 ### D4. SQLite through the pure-Go driver
 
@@ -113,7 +113,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** no cgo and no external database, so `go run .` works on any machine. Real transactions make "replace the whole path" safe. Caching generated content in the DB means a step generated once never needs the LLM again. Trade-off: a bigger binary and slower than cgo SQLite, which doesn't matter at this scale.
 - **Agent's role:** the agent proposed the driver and schema and wrote the store test-first; I checked the ownership checks (a step from another user is "not found").
 - **Commits:** `aa55040`
-- **Looking back:**
+- **Looking back:** `go run .` worked with nothing else installed, and each test gets its own temporary database, so the suite stays fast. Nothing in this project needed more than one connection.
 
 ### D5. Claude through the official Go SDK, two model tiers, structured outputs
 
@@ -125,7 +125,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** structured outputs give schema-valid JSON without parsing tricks (forced tool use is rejected by these models anyway). Grading is the moment the user waits on, so it gets the fast model. The SDK already retries 429/5xx, so a hand-written loop would only double the wait. Every failure is mapped to one `ErrUnavailable`, so callers have a single fallback path.
 - **Agent's role:** the agent checked the SDK's current API before writing the client and found that forced tool choice is rejected on these models, which is why it used structured outputs. I chose the two-tier split.
 - **Commits:** `e40890e`
-- **Looking back:**
+- **Looking back:** The live run confirmed it: structured outputs on both tiers and a strict tool round trip all worked against the real API. Reading an intro took 2.4 s. Saving a profile took 12.7 s, because Claude picks the target skills and writes an outline for each before the page returns. That is the slowest moment in the app, and the first thing to make faster (in parallel, or lazily like step content).
 
 ### D6. Every LLM job has a validated fallback, and the check never blocks
 
@@ -137,7 +137,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** the user never sees an LLM error, only simpler content with a small "offline" marker. Validation also protects against well-formed but wrong answers (a made-up skill name, a `javascript:` link). Trade-off: the seed data is small and hand-written.
 - **Agent's role:** I set the rule "the check never blocks". The agent wrote the validation table and a test for each fallback, including a hung LLM call that must return the fallback when its deadline passes.
 - **Commits:** `a32932f`, `20f7e23`
-- **Looking back:**
+- **Looking back:** With `LLM_MODE=off` every page still works and the coach says plainly that it can't reach Claude and nothing changed. The seed data is small, so offline paths are plainer and ordered less well.
 
 ### D9. Load step content lazily with htmx
 
@@ -149,7 +149,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** a slow or failed call only affects one area of the page, never the whole page. Generating the full path up front would cost dozens of calls for steps the user may skip. Trade-off: the first open of each step shows a short loading line.
 - **Agent's role:** I asked for the card to never wait on the LLM; the agent proposed the lazy fragment and decided not to cache fallback content.
 - **Commits:** `ee93b48`, `1c24455`, `6ec6de4`
-- **Looking back:**
+- **Looking back:** The card renders at once and shows "Writing today's step for you…" while Claude works; a failed call only affects that area. Not caching fallback content means the next visit tries Claude again.
 
 ### D10. Demo clock instead of real waiting
 
@@ -161,7 +161,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** the recap logic runs exactly as it would in real life, and the same injectable clock makes it testable. The route can't be reached in normal runs. Trade-off: one extra setting and route.
 - **Agent's role:** the agent proposed it while planning the demo script; I agreed.
 - **Commits:** `ee93b48`
-- **Looking back:**
+- **Looking back:** It made the recap testable with an injected clock. The demo control itself went unused, since there's no video, but the testing benefit alone justifies it.
 
 ### D11. The agent setup lives in the repo: hooks, CI and scrubbed session logs
 
@@ -173,7 +173,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** a rule a hook or CI enforces can't be forgotten, and a scrubber that runs on every export is safer than a one-time hand edit. The scrubber works on decoded JSON strings, so it never cuts an escape sequence in half. Trade-off: a small tool to maintain, outside the app.
 - **Agent's role:** the agent proposed this after comparing the repo with the winning entry, and wrote it; I agreed.
 - **Commits:** `7ee7e0b`, `c3b91e8`
-- **Looking back:**
+- **Looking back:** The scrubber earned its place: checking its output found leaks that the first rules missed (a path used as a JSON key, a masked email). On the last day the sign-in output added an org ID, a workspace ID and an org name, which only the private terms list caught. Lesson: check each export, not only the rules. One thing the setup couldn't fix: the first push went to the wrong GitHub account, and the old module path in 9 early commits still names that account, because history can't be rewritten.
 
 ### D12. A coach with tools, as one line under Today's card
 
@@ -185,7 +185,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** it keeps the daily screen to one card (an anti-goal in the design), and every tool reuses an action the app already has, with its diff. Trade-off: no free conversation; each message is its own run.
 - **Agent's role:** the agent proposed both shapes and recommended A; I told it to go with its picks. Design: `docs/superpowers/specs/2026-12-14-coach-design.md`.
 - **Commits:** `d5cd55b`, `ac2f645`, `8c5fa04`, `edce02b`, `c78bd93`, and the README commit after them
-- **Looking back:**
+- **Looking back:** Live, four messages each took 3–6 s: removing Linux (45 to 39 steps), moving SQL first, setting the pace and skipping in one message, and declining COBOL. It declined COBOL without trying the tool, because it never sees the skill list. That was right this time, but it was a guess. Showing the coach the skill names would fix it.
 
 ### D13. The retry notice comes from an SDK middleware, not a retry loop of our own
 
@@ -197,7 +197,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** the SDK keeps owning retries and back-off, and the notice is still exact. Trade-off: the middleware depends on the SDK calling it once per attempt, which a test pins.
 - **Agent's role:** the agent found that the SDK runs middleware per attempt and proposed this. I agreed by delegating the picks.
 - **Commits:** `ac2f645`, `8c5fa04`
-- **Looking back:**
+- **Looking back:** It is pinned by tests that use a fake HTTP server; the live run had no 429 or 5xx errors, so the notice has never shown with the real API. `LLM_FAIL_RATE` exercises the fallbacks but injects failures above the SDK, so it doesn't show this notice either.
 
 ## Anything else
 
