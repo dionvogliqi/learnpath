@@ -90,3 +90,16 @@ line on screen.
 - `internal/app`: the use cases. `internal/store`: SQLite. `internal/web`: handlers and templates.
 
 Decisions and why they were made: [.worklog/README.md](.worklog/README.md).
+
+## How the agent worked
+
+Built with Claude Code. The rules it followed are in [CLAUDE.md](CLAUDE.md); the design and the plan are in
+`docs/superpowers/`.
+
+- [docs/agent-decisions.md](docs/agent-decisions.md): every call the agent made on its own, with its cost if wrong,
+  the final review and the minors it deferred.
+- `.claude/settings.json`: a hook runs `gofmt` on every Go file the agent edits, and another copies each session's
+  transcript to the ignored `.session-logs/raw` when the session ends.
+- `go run ./tools/scrublogs` turns those copies into [agent-logs/](agent-logs/), with paths, emails, keys, account
+  IDs and images removed.
+- `.github/workflows/ci.yml` runs the same gate as `CLAUDE.md`: gofmt, vet, tests with `-race`, and a check for keys.

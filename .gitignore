@@ -4,3 +4,6 @@
 /learnpath
 .DS_Store
 .superpowers/
+
+# Raw session transcripts and the private term list; only the scrubbed agent-logs/ is committed.
+.session-logs/
