@@ -31,12 +31,13 @@ type Server struct {
 	log   *slog.Logger
 	base  *template.Template            // layout + partials, for fragments
 	pages map[string]*template.Template // page name → base + page
+	runs  *coachRuns
 }
 
 // New returns the HTTP handler for the whole interface.
 // demo turns on the "advance a day" control used to show the coming-back flow.
 func New(svc *app.Service, g *graph.Graph, demo bool, log *slog.Logger) (http.Handler, error) {
-	s := &Server{svc: svc, graph: g, demo: demo, log: log, pages: make(map[string]*template.Template)}
+	s := &Server{svc: svc, graph: g, demo: demo, log: log, pages: make(map[string]*template.Template), runs: newCoachRuns()}
 	if err := s.parseTemplates(); err != nil {
 		return nil, err
 	}

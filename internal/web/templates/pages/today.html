@@ -1,5 +1,6 @@
 {{define "body"}}
 {{with .Data}}
+<div id="today-main" hx-get="/" hx-select="#today-main" hx-target="this" hx-swap="outerHTML" hx-trigger="path-changed from:body">
 {{if .NoTargets}}
 <section class="card">
   <h1>Pick what you want to learn.</h1>
@@ -29,5 +30,7 @@
 </article>
 {{end}}
 {{end}}
+</div>
+{{template "coach" .Coach}}
 {{end}}
 {{end}}

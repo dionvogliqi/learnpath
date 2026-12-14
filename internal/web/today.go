@@ -13,7 +13,8 @@ import (
 
 type todayData struct {
 	app.Today
-	Segments []string // one per step: "done", "now" or ""
+	Segments []string      // one per step: "done", "now" or ""
+	Coach    coachFormData // the empty message box under the card
 }
 
 // todayPage is the daily card. The step's content loads separately, so a slow LLM never delays the page.

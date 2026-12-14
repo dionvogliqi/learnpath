@@ -118,3 +118,18 @@ a.primary { display: inline-block; text-decoration: none; }
   .row > select { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Coach: one line under the card */
+.coach { margin-top: 1.25rem; padding: 1rem 1.25rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.coach label { font-weight: 600; display: block; margin-bottom: .4rem; }
+.coach-row { display: flex; gap: .5rem; }
+.coach-row input { flex: 1; min-width: 0; }
+.coach .hint, .coach .error { margin: .4rem 0 0; }
+.coach-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.coach-head p { margin: 0; }
+.coach-log { list-style: none; padding: 0; margin: .5rem 0; }
+.coach-log li { padding: .15rem 0; }
+.coach-log li.action::before { content: "✓ "; color: var(--right); font-weight: 700; }
+.coach-log li.notice { color: var(--muted); font-size: .9rem; }
+.coach-reply { margin: .5rem 0; }
+.coach-outcome { margin: .5rem 0; color: var(--muted); }

@@ -1,0 +1,28 @@
+{{define "coach"}}
+<form class="coach" id="coach" hx-post="/coach" hx-target="this" hx-swap="outerHTML">
+  <label for="coach-message">Tell your coach</label>
+  <div class="coach-row">
+    <input id="coach-message" name="message" maxlength="500" autocomplete="off" value="{{.Message}}" placeholder="I already know Docker basics">
+    <button class="primary" type="submit">Send</button>
+  </div>
+  {{if .Error}}<p class="error" role="alert">{{.Error}}</p>{{else}}<p class="hint">For example "slow down to 3 a week", "do Go first" or "skip this one".</p>{{end}}
+</form>
+{{end}}
+
+{{define "coachrun"}}
+<section class="coach" id="coach" aria-live="polite"{{if .Working}} hx-get="/coach/runs/{{.ID}}" hx-trigger="every 1s" hx-swap="outerHTML"{{end}}>
+  {{if .Working}}
+  <div class="coach-head">
+    <p class="loading">{{if .Stopping}}Stopping…{{else}}Coach is working…{{end}}</p>
+    {{if not .Stopping}}<button type="button" class="secondary" hx-post="/coach/runs/{{.ID}}/stop" hx-target="#coach" hx-swap="outerHTML">Stop</button>{{end}}
+  </div>
+  {{end}}
+  {{if .Events}}<ul class="coach-log">{{range .Events}}<li class="{{.Kind}}">{{.Text}}</li>{{end}}</ul>{{end}}
+  {{if not .Working}}
+  {{if .Reply}}<p class="coach-reply"><strong>Coach:</strong> {{.Reply}}</p>{{end}}
+  {{with .Outcome}}<p class="coach-outcome">{{.}}</p>{{end}}
+  {{if .Manual}}<p class="hint">You can still do it by hand: use the buttons on today's step, change your pace on your <a href="/profile">profile</a>, or add and remove skills on <a href="/gap">Gap</a>.</p>{{end}}
+  <button type="button" class="quiet" hx-get="/coach" hx-target="#coach" hx-swap="outerHTML">Tell the coach something else</button>
+  {{end}}
+</section>
+{{end}}
