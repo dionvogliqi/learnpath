@@ -71,6 +71,8 @@ func TestValue(t *testing.T) {
 			`{"file":{"base64":"[binary removed]"}}`},
 		{"paths in keys", `{"trackedFileBackups":{"/Users/alice/app/main.go":{"v":1}}}`,
 			`{"trackedFileBackups":{"~/app/main.go":{"v":1}}}`},
+		{"a removed field's key is scrubbed too", `{"/Users/alice/accounts.json":"x","/Users/alice/signature":"y"}`,
+			`{"~/accounts.json":"[removed]","~/signature":"y"}`},
 		{"strings scrubbed inside arrays", `{"cwd":"/Users/alice/app","args":["/Users/alice/x"]}`,
 			`{"cwd":"~/app","args":["~/x"]}`},
 	}

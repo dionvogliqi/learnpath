@@ -88,13 +88,14 @@ func (s *scrubber) value(v any) any {
 		}
 		out := make(map[string]any, len(v))
 		for k, child := range v {
+			sk := s.text(k) // keys can be paths too
 			switch {
 			case sensitiveKey(k):
-				out[k] = "[removed]"
+				out[sk] = "[removed]"
 			case k == "signature":
-				out[k] = ""
+				out[sk] = ""
 			default:
-				out[s.text(k)] = s.value(child) // keys can be paths too
+				out[sk] = s.value(child)
 			}
 		}
 		return out
