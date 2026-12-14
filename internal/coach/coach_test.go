@@ -233,3 +233,23 @@ func TestTargetsFallbackReadsGoalWording(t *testing.T) {
 		t.Errorf("settle: %+v", ts)
 	}
 }
+
+// A reply that is not the JSON the job asked for is a failure: every job falls back.
+func TestMalformedAnswerFallsBack(t *testing.T) {
+	broken := &llm.Fake{Respond: func(llm.Request) ([]byte, error) { return []byte(`{"body": "cut off`), nil }}
+	c, g := newCoach(t, broken)
+	step := learn.Step{SkillName: "Golang", Title: "Errors", Goal: "g"}
+	if _, src := c.StepContent(ctx, learn.Profile{}, step); src != SourceFallback {
+		t.Errorf("content source = %v", src)
+	}
+	if gr, src := c.Grade(ctx, step, learn.Content{Question: "q"}, "a"); src != SourceFallback || gr.Verdict != learn.VerdictUnchecked {
+		t.Errorf("grade = %+v %v", gr, src)
+	}
+	golang := learn.GapSkill{SkillID: mustFind(t, g, "Golang"), Name: "Golang", Need: 2}
+	if o, src := c.Outline(ctx, learn.Profile{}, golang); src != SourceFallback || len(o.Steps) < 3 {
+		t.Errorf("outline = %+v %v", o, src)
+	}
+	if _, src := c.Recap(ctx, []learn.Step{{Title: "A", State: learn.StateDone}}); src != SourceFallback {
+		t.Errorf("recap source = %v", src)
+	}
+}
