@@ -175,6 +175,30 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `7ee7e0b`, `c3b91e8`
 - **Looking back:**
 
+### D12. A coach with tools, as one line under Today's card
+
+- **When:** day 2
+- **Area:** agent feature
+- **Context:** Claude wrote and graded steps but never acted on the path. The agent feature is scored on how well it works when calls fail, and the winning entry's coach changed the app through tools.
+- **Options considered:** one line under Today's card; a chat panel on every page; a keyword parser.
+- **Choice:** one line under the card. Claude gets six tools (skip a step, mark one done, remove, add or prioritize a skill, set the pace) bound to the signed-in learner, at most 6 turns and 90 s per run, with a Stop button. The run works in the background and the box asks for its state every second.
+- **Why:** it keeps the daily screen to one card (an anti-goal in the design), and every tool reuses an action the app already has, with its diff. Trade-off: no free conversation; each message is its own run.
+- **Agent's role:** the agent proposed both shapes and recommended A; I told it to go with its picks. Design: `docs/superpowers/specs/2026-12-14-coach-design.md`.
+- **Commits:**
+- **Looking back:**
+
+### D13. The retry notice comes from an SDK middleware, not a retry loop of our own
+
+- **When:** day 2
+- **Area:** agent feature
+- **Context:** the coach should say when Claude is busy and it is trying again, but `CLAUDE.md` forbids hand-made retry loops: the SDK retries once.
+- **Options considered:** our own retry loop with notices; an SDK middleware that sees each attempt.
+- **Choice:** a middleware counts attempts per call and, on the second one, tells a reporter carried in the context why the first failed.
+- **Why:** the SDK keeps owning retries and back-off, and the notice is still exact. Trade-off: the middleware depends on the SDK calling it once per attempt, which a test pins.
+- **Agent's role:** the agent found that the SDK runs middleware per attempt and proposed this. I agreed by delegating the picks.
+- **Commits:**
+- **Looking back:**
+
 ## Anything else
 
 - Design and plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.
