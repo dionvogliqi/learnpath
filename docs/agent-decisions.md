@@ -32,7 +32,7 @@ The decisions the owner made are in [.worklog/README.md](../.worklog/README.md).
 | 10 | The profile form takes skill names, not IDs | No JavaScript needed, and custom skills work the same way | None |
 | 10 | Stopped its own leftover server from Task 1 | Its own process, still holding the port | None |
 | 11 | Adding a gap skill also takes a name | Same pattern as the profile form; an unknown name is a 400 | None |
-| 12 | Manual pass done offline only | No credentials | Prompts untested against the real model until the live run |
+| 12 | Manual pass done offline only | No credentials | The live tests passed on 2026-12-14; the app's own prompts have still not been tried by hand against the real model |
 | 13 | Session-log export held for the owner | Publishing logs is outward-facing, and the session was not over | Logs missing until the owner said go |
 | 13 | "Looking back" fields left to the owner | They are the author's own reflections | None |
 | 13 | Visual check in headless Chrome at 500 px, not 375 px | The browser extension was not connected | Small risk on very narrow phones |
@@ -75,7 +75,7 @@ The owner picked option A (one line under the card) and left the rest to the age
 | Setting the pace saves the profile without replanning | Pace changes only the estimate, not the steps | None |
 | Adding a skill you already know is an error, so the run reports that nothing changed | It is honest about the result | The target is still saved, so the skill shows on Gap as known |
 | A run uses a background context, not the request's | The request that starts it ends at once; Stop and the 90 s deadline end the run | Runs still working when the server stops are dropped |
-| The live tool test was written but not run | No credentials on the machine | The real API might reject a tool parameter; the fix stays in `internal/llm/claude.go` |
+| The live tool test was written before there were credentials | No credentials on the machine at the time | Run on 2026-12-14 after the owner signed in: `TestClaudeLive` and `TestClaudeLiveChat` pass against the real API (strict tool, tool call, replayed turn, final reply) |
 
 ## Deferred minors
 
