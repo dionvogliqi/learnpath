@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/dion-flovi/learnpath/internal/coach"
-	"github.com/dion-flovi/learnpath/internal/graph"
-	"github.com/dion-flovi/learnpath/internal/learn"
+	"github.com/dionvogliqi/learnpath/internal/coach"
+	"github.com/dionvogliqi/learnpath/internal/graph"
+	"github.com/dionvogliqi/learnpath/internal/learn"
 )
 
 func (s *Server) intro(w http.ResponseWriter, r *http.Request, uid int64, p learn.Profile) {

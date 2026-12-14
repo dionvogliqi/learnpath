@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dion-flovi/learnpath/internal/app"
-	"github.com/dion-flovi/learnpath/internal/coach"
-	"github.com/dion-flovi/learnpath/internal/graph"
-	"github.com/dion-flovi/learnpath/internal/learn"
-	"github.com/dion-flovi/learnpath/internal/llm"
-	"github.com/dion-flovi/learnpath/internal/store"
+	"github.com/dionvogliqi/learnpath/internal/app"
+	"github.com/dionvogliqi/learnpath/internal/coach"
+	"github.com/dionvogliqi/learnpath/internal/graph"
+	"github.com/dionvogliqi/learnpath/internal/learn"
+	"github.com/dionvogliqi/learnpath/internal/llm"
+	"github.com/dionvogliqi/learnpath/internal/store"
 )
 
 type env struct {

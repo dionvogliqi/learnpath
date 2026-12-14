@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/dion-flovi/learnpath/internal/learn"
+	"github.com/dionvogliqi/learnpath/internal/learn"
 	_ "modernc.org/sqlite"
 )
 

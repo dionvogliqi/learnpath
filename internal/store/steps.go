@@ -7,7 +7,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/dion-flovi/learnpath/internal/learn"
+	"github.com/dionvogliqi/learnpath/internal/learn"
 )
 
 type draftJSON struct {

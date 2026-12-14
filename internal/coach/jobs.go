@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/dion-flovi/learnpath/internal/graph"
-	"github.com/dion-flovi/learnpath/internal/learn"
-	"github.com/dion-flovi/learnpath/internal/llm"
+	"github.com/dionvogliqi/learnpath/internal/graph"
+	"github.com/dionvogliqi/learnpath/internal/learn"
+	"github.com/dionvogliqi/learnpath/internal/llm"
 )
 
 // JSON Schema helpers for structured outputs.

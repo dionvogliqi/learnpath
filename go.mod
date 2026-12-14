@@ -1,4 +1,4 @@
-module github.com/dion-flovi/learnpath
+module github.com/dionvogliqi/learnpath
 
 go 1.27.5
 

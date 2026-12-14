@@ -10,9 +10,9 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/dion-flovi/learnpath/internal/graph"
-	"github.com/dion-flovi/learnpath/internal/learn"
-	"github.com/dion-flovi/learnpath/internal/llm"
+	"github.com/dionvogliqi/learnpath/internal/graph"
+	"github.com/dionvogliqi/learnpath/internal/learn"
+	"github.com/dionvogliqi/learnpath/internal/llm"
 )
 
 // Source says whether a result came from the LLM or from the fallback.

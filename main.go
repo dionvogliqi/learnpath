@@ -13,12 +13,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/dion-flovi/learnpath/internal/app"
-	"github.com/dion-flovi/learnpath/internal/coach"
-	"github.com/dion-flovi/learnpath/internal/graph"
-	"github.com/dion-flovi/learnpath/internal/llm"
-	"github.com/dion-flovi/learnpath/internal/store"
-	"github.com/dion-flovi/learnpath/internal/web"
+	"github.com/dionvogliqi/learnpath/internal/app"
+	"github.com/dionvogliqi/learnpath/internal/coach"
+	"github.com/dionvogliqi/learnpath/internal/graph"
+	"github.com/dionvogliqi/learnpath/internal/llm"
+	"github.com/dionvogliqi/learnpath/internal/store"
+	"github.com/dionvogliqi/learnpath/internal/web"
 )
 
 func main() {

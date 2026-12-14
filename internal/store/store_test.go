@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dion-flovi/learnpath/internal/learn"
+	"github.com/dionvogliqi/learnpath/internal/learn"
 )
 
 func open(t *testing.T) *Store {

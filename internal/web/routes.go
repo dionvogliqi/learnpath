@@ -3,7 +3,7 @@ package web
 import (
 	"net/http"
 
-	"github.com/dion-flovi/learnpath/internal/learn"
+	"github.com/dionvogliqi/learnpath/internal/learn"
 )
 
 // routes registers the path and daily-loop pages.
