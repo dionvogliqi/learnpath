@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -24,13 +25,42 @@ type fakeAPI struct {
 	raw        string // non-empty: answer 200 with this body as is
 	hang       bool
 	calls      atomic.Int32
-	release    chan struct{} // closed at cleanup so a hanging handler lets the server close
+	script     []fakeTurn       // non-empty: answer each request with the next turn
+	bodies     []map[string]any // every request body, in order
+	release    chan struct{}    // closed at cleanup so a hanging handler lets the server close
 	body       map[string]any
 	beta       string
 }
 
+// fakeTurn is one scripted answer: an HTTP error status, or a message with these content blocks.
+type fakeTurn struct {
+	status  int
+	stop    string
+	content []map[string]any
+}
+
 func (f *fakeAPI) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	f.calls.Add(1)
+	n := f.calls.Add(1)
+	if len(f.script) > 0 {
+		b, _ := io.ReadAll(r.Body)
+		var body map[string]any
+		json.Unmarshal(b, &body)
+		f.bodies = append(f.bodies, body)
+		turn := f.script[min(int(n)-1, len(f.script)-1)]
+		w.Header().Set("Content-Type", "application/json")
+		if turn.status != 0 {
+			w.Header().Set("retry-after-ms", "1")
+			w.WriteHeader(turn.status)
+			json.NewEncoder(w).Encode(map[string]any{"type": "error", "error": map[string]any{"type": "api_error", "message": "test"}})
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{
+			"id": "msg_test", "type": "message", "role": "assistant", "model": body["model"],
+			"content": turn.content, "stop_reason": turn.stop, "stop_sequence": nil,
+			"usage": map[string]any{"input_tokens": 1, "output_tokens": 1},
+		})
+		return
+	}
 	if f.status != 0 {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("retry-after-ms", "1") // let the SDK's one retry happen at once
@@ -188,5 +218,116 @@ func TestClaudeConnectionRefusedIsUnavailable(t *testing.T) {
 	})
 	if _, err := c.JSON(context.Background(), Request{Prompt: "hi", Schema: schema}); !errors.Is(err, ErrUnavailable) {
 		t.Errorf("err = %v", err)
+	}
+}
+
+var coachTools = []Tool{{
+	Name: "skip_step", Description: "Skip one step.",
+	Properties: map[string]any{"step_id": map[string]any{"type": "integer"}}, Required: []string{"step_id"},
+}}
+
+func text(s string) map[string]any { return map[string]any{"type": "text", "text": s} }
+
+// A tool round trip: the tools go out strict, the call comes back, and the next request replays the
+// assistant's turn unchanged (thinking signature included) followed by the tool result.
+func TestClaudeChatToolRoundTrip(t *testing.T) {
+	api := &fakeAPI{script: []fakeTurn{
+		{stop: "tool_use", content: []map[string]any{
+			{"type": "thinking", "thinking": "", "signature": "sig-1"},
+			{"type": "tool_use", "id": "tu_1", "name": "skip_step", "input": map[string]any{"step_id": 3}},
+		}},
+		{stop: "end_turn", content: []map[string]any{text("Skipped it.")}},
+	}}
+	chat := newTestClaudeTimeout(t, api, 5*time.Second).NewChat("be brief", coachTools)
+
+	r, err := chat.Send(context.Background(), "skip step 3")
+	if err != nil || r.Stop != StopTools || len(r.Calls) != 1 || r.Calls[0].ID != "tu_1" || r.Calls[0].Name != "skip_step" ||
+		string(r.Calls[0].Input) != `{"step_id":3}` {
+		t.Fatalf("first reply = %+v, %v", r, err)
+	}
+	tools, _ := api.bodies[0]["tools"].([]any)
+	tool, _ := tools[0].(map[string]any)
+	schema, _ := tool["input_schema"].(map[string]any)
+	if tool["name"] != "skip_step" || tool["strict"] != true || schema["additionalProperties"] != false {
+		t.Errorf("tool = %v", tool)
+	}
+	if api.bodies[0]["model"] != "claude-opus-5-5" || api.bodies[0]["fallbacks"] == nil {
+		t.Errorf("the coach should use the smart tier with fallbacks: %v", api.bodies[0])
+	}
+
+	r, err = chat.SendResults(context.Background(), []ToolResult{{CallID: "tu_1", Content: "Skipped step 3."}})
+	if err != nil || r.Stop != StopDone || r.Text != "Skipped it." || len(r.Calls) != 0 {
+		t.Fatalf("second reply = %+v, %v", r, err)
+	}
+	msgs, _ := api.bodies[1]["messages"].([]any)
+	if len(msgs) != 3 {
+		t.Fatalf("second request has %d messages, want 3: %v", len(msgs), msgs)
+	}
+	asst, _ := msgs[1].(map[string]any)
+	blocks, _ := asst["content"].([]any)
+	thinking, _ := blocks[0].(map[string]any)
+	if asst["role"] != "assistant" || thinking["signature"] != "sig-1" {
+		t.Errorf("assistant turn not replayed unchanged: %v", asst)
+	}
+	user, _ := msgs[2].(map[string]any)
+	results, _ := user["content"].([]any)
+	result, _ := results[0].(map[string]any)
+	if result["type"] != "tool_result" || result["tool_use_id"] != "tu_1" {
+		t.Errorf("tool result = %v", result)
+	}
+}
+
+func TestClaudeChatStops(t *testing.T) {
+	tests := []struct {
+		name    string
+		turn    fakeTurn
+		want    Stop
+		wantErr bool
+	}{
+		{"refusal", fakeTurn{stop: "refusal", content: []map[string]any{text("")}}, StopRefused, false},
+		{"cut off mid tool call", fakeTurn{stop: "max_tokens", content: []map[string]any{
+			{"type": "tool_use", "id": "tu_1", "name": "skip_step", "input": map[string]any{}}}}, StopCutOff, false},
+		{"server error", fakeTurn{status: 500}, "", true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			api := &fakeAPI{script: []fakeTurn{tt.turn}}
+			r, err := newTestClaudeTimeout(t, api, 5*time.Second).NewChat("", coachTools).Send(context.Background(), "hi")
+			if tt.wantErr {
+				if !errors.Is(err, ErrUnavailable) {
+					t.Errorf("err = %v", err)
+				}
+				return
+			}
+			if err != nil || r.Stop != tt.want || len(r.Calls) != 0 {
+				t.Errorf("reply = %+v, %v; a turn that did not end in tool_use must carry no calls", r, err)
+			}
+		})
+	}
+}
+
+// The SDK retries a busy API once; the middleware tells the reporter in the context why.
+func TestRetryNotice(t *testing.T) {
+	ok := fakeTurn{stop: "end_turn", content: []map[string]any{text(`{"ok":true}`)}}
+	tests := []struct {
+		name    string
+		script  []fakeTurn
+		notices []string
+	}{
+		{"busy, then fine", []fakeTurn{{status: 429}, ok}, []string{"Claude is busy (429)"}},
+		{"server error, then fine", []fakeTurn{{status: 500}, ok}, []string{"Claude had a server error (500)"}},
+		{"fine at once", []fakeTurn{ok}, nil},
+		{"key rejected: no retry, no notice", []fakeTurn{{status: 401}}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			api := &fakeAPI{script: tt.script}
+			var notices []string
+			ctx := WithRetryNotice(context.Background(), func(reason string) { notices = append(notices, reason) })
+			newTestClaudeTimeout(t, api, 5*time.Second).JSON(ctx, Request{Prompt: "hi", Schema: schema})
+			if !slices.Equal(notices, tt.notices) {
+				t.Errorf("notices = %q, want %q", notices, tt.notices)
+			}
+		})
 	}
 }
