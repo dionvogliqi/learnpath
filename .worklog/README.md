@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | Web UI, served by Go (`html/template` + htmx) |
 | Coding agent(s) and model(s) | Claude Code (Claude Opus 5.5) |
 | LLM used in the agent feature | Claude Opus 5.5 (generation), Claude Haiku 5.5 (grading) |
-| Extensions built, if any | |
+| Extensions built, if any | A coach with tools under today's card (D12): the design's "argue with me about the order", plus skip, finish, add, remove and pace |
 
 ## Decisions
 
@@ -184,7 +184,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** one line under the card. Claude gets six tools (skip a step, mark one done, remove, add or prioritize a skill, set the pace) bound to the signed-in learner, at most 6 turns and 90 s per run, with a Stop button. The run works in the background and the box asks for its state every second.
 - **Why:** it keeps the daily screen to one card (an anti-goal in the design), and every tool reuses an action the app already has, with its diff. Trade-off: no free conversation; each message is its own run.
 - **Agent's role:** the agent proposed both shapes and recommended A; I told it to go with its picks. Design: `docs/superpowers/specs/2026-12-14-coach-design.md`.
-- **Commits:**
+- **Commits:** `d5cd55b`, `ac2f645`, `8c5fa04`, `edce02b`, `c78bd93`, and the README commit after them
 - **Looking back:**
 
 ### D13. The retry notice comes from an SDK middleware, not a retry loop of our own
@@ -196,7 +196,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** a middleware counts attempts per call and, on the second one, tells a reporter carried in the context why the first failed.
 - **Why:** the SDK keeps owning retries and back-off, and the notice is still exact. Trade-off: the middleware depends on the SDK calling it once per attempt, which a test pins.
 - **Agent's role:** the agent found that the SDK runs middleware per attempt and proposed this. I agreed by delegating the picks.
-- **Commits:**
+- **Commits:** `ac2f645`, `8c5fa04`
 - **Looking back:**
 
 ## Anything else

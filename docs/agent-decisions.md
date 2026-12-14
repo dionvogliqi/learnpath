@@ -62,6 +62,21 @@ Verdict: "With fixes". No Critical findings, 5 Important, 19 Minor.
 | One SQLite connection | Local single-user tool | None at this scale |
 | The I4 fix landed inside the I5 commit (`4b6b899`): a failed gofmt check skipped its own commit, and a chained shell command then committed both, unformatted | Fixed forward in `6ec6de4`, which formats the file and says what `4b6b899` carries. No history rewrite, per `CLAUDE.md` | The history reads less cleanly |
 
+## Rulings while building the coach
+
+The owner picked option A (one line under the card) and left the rest to the agent.
+
+| Ruling | Why | Cost if wrong |
+|---|---|---|
+| The path snapshot goes in the first message; there is no read tool | Saves a turn on every run, and each tool's result already says what changed | A long path is cut to its next 15 steps; the coach can't see step 16 onwards by ID |
+| The loop takes tools as values (spec plus a function), so `internal/coach` knows nothing of `internal/app` | Keeps the import direction, and the loop is tested with fake tools | None |
+| A `Coach` uses chat only if its client can chat (`llm.Chatter`), else it is always unavailable | No signature change for the existing jobs and their tests | A client that can't chat silently gets the offline coach |
+| Moving a skill first sets its outline priority below every other skill's, then replans | The planner already orders by prerequisites first and priority second, so the prerequisites hold with no new code | The last skill moved always wins; there is no "move back" tool |
+| Setting the pace saves the profile without replanning | Pace changes only the estimate, not the steps | None |
+| Adding a skill you already know is an error, so the run reports that nothing changed | It is honest about the result | The target is still saved, so the skill shows on Gap as known |
+| A run uses a background context, not the request's | The request that starts it ends at once; Stop and the 90 s deadline end the run | Runs still working when the server stops are dropped |
+| The live tool test was written but not run | No credentials on the machine | The real API might reject a tool parameter; the fix stays in `internal/llm/claude.go` |
+
 ## Deferred minors
 
 Not fixed. Each is small and none blocks the five capabilities.
