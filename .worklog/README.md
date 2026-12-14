@@ -172,7 +172,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `.claude/settings.json` runs `gofmt` after every edit and copies each session's transcript to an ignored folder when it ends. `go run ./tools/scrublogs` turns those copies into `agent-logs/`: paths, emails, keys and images removed, plus any private terms listed in an ignored file. A GitHub Actions workflow runs the same gate as `CLAUDE.md` (gofmt, vet, tests with `-race`). The agent's rulings and the minors it deferred are published in `docs/agent-decisions.md`.
 - **Why:** a rule a hook or CI enforces can't be forgotten, and a scrubber that runs on every export is safer than a one-time hand edit. The scrubber works on decoded JSON strings, so it never cuts an escape sequence in half. Trade-off: a small tool to maintain, outside the app.
 - **Agent's role:** the agent proposed this after comparing the repo with the winning entry, and wrote it; I agreed.
-- **Commits:**
+- **Commits:** `7ee7e0b`, `c3b91e8`
 - **Looking back:**
 
 ## Anything else
